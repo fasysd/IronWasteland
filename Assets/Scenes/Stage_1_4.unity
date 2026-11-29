@@ -265,6 +265,53 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!1 &82200438
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 82200440}
+  - component: {fileID: 82200439}
+  m_Layer: 0
+  m_Name: SpawnZone_Khu2_B
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &82200439
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 82200438}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 558d185f276862645af74652abb0b835, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Stages.SpawnZone
+  zoneId: Khu2_B
+  radius: 3.5
+  gizmoColor: {r: 1, g: 0.45, b: 0.1, a: 0.35}
+--- !u!4 &82200440
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 82200438}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 10.5, y: 38, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &168877698
 GameObject:
   m_ObjectHideFlags: 0
@@ -632,13 +679,13 @@ MonoBehaviour:
   gameController: {fileID: 1241495291}
   spawner: {fileID: 1493952789}
   killTarget: 0
-  timeLimitSeconds: 900
+  timeLimitSeconds: 270
   objectives:
   - Type: 2
-    Count: 3
+    Count: 2
     Duration: 0
     Distance: 0
-    TargetId: core
+    TargetId: boss
   autoStart: 1
   coopMode: 0
   failOnPlayerDeath: 1
@@ -1358,6 +1405,53 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1850855843}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &807277709
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 807277711}
+  - component: {fileID: 807277710}
+  m_Layer: 0
+  m_Name: SpawnZone_Khu2_A
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &807277710
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 807277709}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 558d185f276862645af74652abb0b835, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Stages.SpawnZone
+  zoneId: Khu2_A
+  radius: 3.5
+  gizmoColor: {r: 1, g: 0.45, b: 0.1, a: 0.35}
+--- !u!4 &807277711
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 807277709}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -10.5, y: 38, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &843170928
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1975,7 +2069,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &1220981710
 Transform:
   m_ObjectHideFlags: 0
@@ -2292,20 +2386,64 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Stages.EnemySpawner
   waves:
-  - Label: 
+  - Label: "Giai \u0111o\u1EA1n 1 - phong t\u1ECFa l\u1ED1i v\xE0o"
     StartTime: 0
     StartRadar: {fileID: 0}
+    StartAfterTargetDestroyed: 
     Spawns:
-    - Enemy: {fileID: 4382231180120962163, guid: d2face00000000000000000000000001, type: 3}
+    - Enemy: {fileID: 5345802734854479554, guid: 3711aff292a921a45b967cf563d9f278, type: 3}
+      Count: 20
+      SpeedMultiplier: 1
+      ZoneId: A
+    - Enemy: {fileID: 6086734558255793529, guid: dc8cd304e186d3d4cb5b4ae517da1477, type: 3}
+      Count: 6
+      SpeedMultiplier: 1
+      ZoneId: B
+    ClusterSize: 5
+    ClusterInterval: 4
+  - Label: "Giai \u0111o\u1EA1n 2 - B\xF3ng Ma T\u1EED \u0110\u1ECBa"
+    StartTime: 0
+    StartRadar: {fileID: 0}
+    StartAfterTargetDestroyed: 
+    Spawns:
+    - Enemy: {fileID: 4382231180120962163, guid: c8ad534541a70474b9318b6dede3e535, type: 3}
       Count: 1
-      SpeedMultiplier: 0
-      ZoneId: 
+      SpeedMultiplier: 1
+      ZoneId: Khu2_A
+    ClusterSize: 5
+    ClusterInterval: 4
+  - Label: "Giai \u0111o\u1EA1n 3 - v\xF2ng xo\xE1y m\u1EDF"
+    StartTime: 0
+    StartRadar: {fileID: 0}
+    StartAfterTargetDestroyed: boss
+    Spawns:
+    - Enemy: {fileID: 6438814824446025724, guid: 56632388536e92747835f0a208002653, type: 3}
+      Count: 8
+      SpeedMultiplier: 1
+      ZoneId: Khu2_A
+    - Enemy: {fileID: 8420907976510360087, guid: dd03dff10e04c7847a6ca5bc5d1dae1d, type: 3}
+      Count: 6
+      SpeedMultiplier: 1
+      ZoneId: Khu2_B
+    ClusterSize: 5
+    ClusterInterval: 4
+  - Label: "Giai \u0111o\u1EA1n 4 - SeauBearus"
+    StartTime: 25
+    StartRadar: {fileID: 0}
+    StartAfterTargetDestroyed: boss
+    Spawns:
+    - Enemy: {fileID: 4382231180120962163, guid: 3d3c6e517857da448ada899477541f30, type: 3}
+      Count: 1
+      SpeedMultiplier: 1
+      ZoneId: Khu2_B
+    ClusterSize: 5
+    ClusterInterval: 4
   spawnZones:
   - {fileID: 1183980472}
   - {fileID: 1740843148}
-  - {fileID: 0}
-  - {fileID: 0}
-  maxAlive: 64
+  - {fileID: 807277710}
+  - {fileID: 82200439}
+  maxAlive: 16
   container: {fileID: 0}
   coopMode: 0
   logEvents: 1
@@ -3218,3 +3356,5 @@ SceneRoots:
   - {fileID: 1220981710}
   - {fileID: 1850855843}
   - {fileID: 221373338}
+  - {fileID: 807277711}
+  - {fileID: 82200440}

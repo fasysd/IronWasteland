@@ -147,9 +147,9 @@ MonoBehaviour:
   model: {fileID: 7850232233383960063}
   displayName: SaoDen
   stats:
-    Attack: 166.01562
-    Defense: 18
-    MaxHealth: 450
+    Attack: 124
+    Defense: 6
+    MaxHealth: 135
     MoveSpeed: 0
   currentHealth: 0
   anchorPointD: {x: 0, y: 0}

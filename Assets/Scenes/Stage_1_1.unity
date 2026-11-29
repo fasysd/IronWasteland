@@ -553,7 +553,7 @@ MonoBehaviour:
   gameController: {fileID: 1241495291}
   spawner: {fileID: 1493952789}
   killTarget: 40
-  timeLimitSeconds: 900
+  timeLimitSeconds: 135
   objectives:
   - Type: 0
     Count: 40
@@ -2243,19 +2243,47 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Stages.EnemySpawner
   waves:
-  - Label: W1
+  - Label: "\u0110\u1EE3t 1 - K\xFD sinh thi\xEAn th\u1EA1ch"
     StartTime: 0
     StartRadar: {fileID: 0}
+    StartAfterTargetDestroyed: 
     Spawns:
-    - Enemy: {fileID: 4382231180120962163, guid: c8ad534541a70474b9318b6dede3e535, type: 3}
-      Count: 1
+    - Enemy: {fileID: 5345802734854479554, guid: 3711aff292a921a45b967cf563d9f278, type: 3}
+      Count: 15
       SpeedMultiplier: 1
       ZoneId: Khu1
+    ClusterSize: 5
+    ClusterInterval: 4
+  - Label: "\u0110\u1EE3t 2 - K\xFD sinh v\xE0 M\u1EB7t Tr\u0103ng \u0110en"
+    StartTime: 0
+    StartRadar: {fileID: 0}
+    StartAfterTargetDestroyed: 
+    Spawns:
+    - Enemy: {fileID: 5345802734854479554, guid: 3711aff292a921a45b967cf563d9f278, type: 3}
+      Count: 15
+      SpeedMultiplier: 1
+      ZoneId: Khu2
+    - Enemy: {fileID: 8420907976510360087, guid: dd03dff10e04c7847a6ca5bc5d1dae1d, type: 3}
+      Count: 5
+      SpeedMultiplier: 1
+      ZoneId: Khu2
+    ClusterSize: 5
+    ClusterInterval: 4
+  - Label: "\u0110\u1EE3t 3 - K\xFD sinh c\xF2n l\u1EA1i"
+    StartTime: 30
+    StartRadar: {fileID: 0}
+    StartAfterTargetDestroyed: 
+    Spawns:
+    - Enemy: {fileID: 5345802734854479554, guid: 3711aff292a921a45b967cf563d9f278, type: 3}
+      Count: 10
+      SpeedMultiplier: 1
+      ZoneId: Khu2
+    ClusterSize: 5
+    ClusterInterval: 4
   spawnZones:
   - {fileID: 1183980472}
-  - {fileID: 0}
   - {fileID: 1743753094}
-  maxAlive: 64
+  maxAlive: 16
   container: {fileID: 0}
   coopMode: 0
   logEvents: 1
@@ -3664,7 +3692,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &2117666661
 Transform:
   m_ObjectHideFlags: 0

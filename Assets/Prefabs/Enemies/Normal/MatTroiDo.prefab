@@ -1031,9 +1031,9 @@ MonoBehaviour:
   model: {fileID: 5093897849060831660}
   displayName: MatTroiDo
   stats:
-    Attack: 240
-    Defense: 40
-    MaxHealth: 720
+    Attack: 180
+    Defense: 12
+    MaxHealth: 216
     MoveSpeed: 0
   currentHealth: 0
   anchorPointD: {x: 0, y: 0}

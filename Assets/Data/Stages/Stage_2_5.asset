@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Stages.StageDefinition
   stageCode: 2-5
   stageName: "Chi\u1EBFn H\u1EA1m D1ONK"
-  winConditionDescription: "Ph\xe1 h\u1ee7y \u0110\u1ea1i Boss Chi\u1ebfn H\u1ea1m Kh\u1ea3i Huy\u1ec1n"
+  winConditionDescription: "\u0110\xE1nh b\u1EA1i Tr\u01B0\u1EDFng Qu\u1EA3n Ng\u1EE5c
+    D1onk \u0111\u1EC3 gi\u1EA3i c\u1EE9u li\xEAn minh t\xF9 binh v\xE0 k\u1EBFt
+    th\xFAc chi\u1EBFn d\u1ECBch"
   rewardGems: 120
   rewardAccessoryCount: 3
   guaranteeAccessories: 0

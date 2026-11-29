@@ -501,17 +501,17 @@ MonoBehaviour:
   gameController: {fileID: 1241495291}
   spawner: {fileID: 1493952789}
   killTarget: 0
-  timeLimitSeconds: 900
+  timeLimitSeconds: 180
   objectives:
   - Type: 4
     Count: 2
     Duration: 0
     Distance: 0
-    TargetId: radar
+    TargetId: 
   - Type: 3
-    Count: 0
+    Count: 1
     Duration: 0
-    Distance: 30
+    Distance: 150
     TargetId: mones
   autoStart: 1
   coopMode: 0
@@ -1537,7 +1537,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &1063473455
 Transform:
   m_ObjectHideFlags: 0
@@ -2549,24 +2549,91 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Stages.EnemySpawner
   waves:
-  - Label: W1
+  - Label: "Tr\u1EA1m 1 - canh g\xE1c"
     StartTime: 0
-    StartRadar: {fileID: 343699219}
+    StartRadar: {fileID: 0}
+    StartAfterTargetDestroyed: 
     Spawns:
-    - Enemy: {fileID: 8414142585299926360, guid: 3415185e6e7671543a1254d57a6b8885, type: 3}
-      Count: 1
+    - Enemy: {fileID: 5345802734854479554, guid: 3711aff292a921a45b967cf563d9f278, type: 3}
+      Count: 12
       SpeedMultiplier: 1
       ZoneId: A
-    - Enemy: {fileID: 5345802734854479554, guid: 3711aff292a921a45b967cf563d9f278, type: 3}
-      Count: 8
+    - Enemy: {fileID: 3897099387530954697, guid: 3d7a3d53f4ad62449ad228d3ead96c34, type: 3}
+      Count: 4
       SpeedMultiplier: 1
       ZoneId: B
+    ClusterSize: 5
+    ClusterInterval: 4
+  - Label: "Ph\u1EE5c k\xEDch 1"
+    StartTime: 0
+    StartRadar: {fileID: 343699219}
+    StartAfterTargetDestroyed: 
+    Spawns:
+    - Enemy: {fileID: 8420907976510360087, guid: dd03dff10e04c7847a6ca5bc5d1dae1d, type: 3}
+      Count: 6
+      SpeedMultiplier: 1
+      ZoneId: Khu2_A
+    - Enemy: {fileID: 6438814824446025724, guid: 56632388536e92747835f0a208002653, type: 3}
+      Count: 8
+      SpeedMultiplier: 1
+      ZoneId: Khu2_B
+    ClusterSize: 5
+    ClusterInterval: 4
+  - Label: "Ph\u1EE5c k\xEDch 2"
+    StartTime: 20
+    StartRadar: {fileID: 343699219}
+    StartAfterTargetDestroyed: 
+    Spawns:
+    - Enemy: {fileID: 8420907976510360087, guid: dd03dff10e04c7847a6ca5bc5d1dae1d, type: 3}
+      Count: 6
+      SpeedMultiplier: 1
+      ZoneId: Khu2_A
+    - Enemy: {fileID: 6438814824446025724, guid: 56632388536e92747835f0a208002653, type: 3}
+      Count: 8
+      SpeedMultiplier: 1
+      ZoneId: Khu2_B
+    ClusterSize: 5
+    ClusterInterval: 4
+  - Label: "Ph\u1EE5c k\xEDch 3"
+    StartTime: 40
+    StartRadar: {fileID: 343699219}
+    StartAfterTargetDestroyed: 
+    Spawns:
+    - Enemy: {fileID: 8420907976510360087, guid: dd03dff10e04c7847a6ca5bc5d1dae1d, type: 3}
+      Count: 6
+      SpeedMultiplier: 1
+      ZoneId: Khu2_A
+    - Enemy: {fileID: 6438814824446025724, guid: 56632388536e92747835f0a208002653, type: 3}
+      Count: 8
+      SpeedMultiplier: 1
+      ZoneId: Khu2_B
+    ClusterSize: 5
+    ClusterInterval: 4
+  - Label: "Tr\u1EA1m 2 - t\u1ED5ng t\u1EA5n c\xF4ng"
+    StartTime: 55
+    StartRadar: {fileID: 343699219}
+    StartAfterTargetDestroyed: 
+    Spawns:
+    - Enemy: {fileID: 1178018034635242686, guid: b6ed689b45e5ea9459d4f520cf9423c8, type: 3}
+      Count: 5
+      SpeedMultiplier: 1
+      ZoneId: Khu2_A
+    - Enemy: {fileID: 8420907976510360087, guid: dd03dff10e04c7847a6ca5bc5d1dae1d, type: 3}
+      Count: 5
+      SpeedMultiplier: 1
+      ZoneId: Khu2_A
+    - Enemy: {fileID: 6438814824446025724, guid: 56632388536e92747835f0a208002653, type: 3}
+      Count: 5
+      SpeedMultiplier: 1
+      ZoneId: Khu2_B
+    ClusterSize: 5
+    ClusterInterval: 4
   spawnZones:
   - {fileID: 1183980472}
   - {fileID: 1740843148}
   - {fileID: 395226242}
   - {fileID: 1893963145}
-  maxAlive: 64
+  maxAlive: 16
   container: {fileID: 0}
   coopMode: 0
   logEvents: 1
@@ -2761,13 +2828,19 @@ MonoBehaviour:
   displayName: Mones
   startRadar: {fileID: 343699219}
   waypoints:
-  - {x: -15, y: -1}
-  - {x: 15, y: -1}
-  speed: 0.95
+  - {x: -18, y: -10}
+  - {x: 18, y: -10}
+  - {x: 18, y: -5}
+  - {x: -18, y: -5}
+  - {x: -18, y: 0}
+  - {x: 18, y: 0}
+  - {x: 18, y: 5}
+  - {x: -18, y: 5}
+  speed: 2.5
   arriveDistance: 0.15
   maxPlayerDistance: 7
-  maxHealth: 900
-  currentHealth: 900
+  maxHealth: 2000
+  currentHealth: 2000
   enemyDamageRadius: 3.9
   enemyDamageInterval: 0.85
   enemyDamageScale: 0.1

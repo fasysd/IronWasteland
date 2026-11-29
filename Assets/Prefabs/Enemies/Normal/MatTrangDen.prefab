@@ -449,9 +449,9 @@ MonoBehaviour:
   model: {fileID: 3544012859745960153}
   displayName: MatTrangDen
   stats:
-    Attack: 15
-    Defense: 50
-    MaxHealth: 260
+    Attack: 11
+    Defense: 10
+    MaxHealth: 80
     MoveSpeed: 500
   currentHealth: 0
   anchorPointD: {x: 0, y: 0}

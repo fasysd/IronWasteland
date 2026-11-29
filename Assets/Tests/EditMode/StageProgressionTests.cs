@@ -36,6 +36,76 @@ namespace IronWasteland.Tests
             yield return new ExitPlayMode();
         }
 
+        [UnityTest]
+        public IEnumerator Ai_dau_khong_doi_qua_nhieu_quai_cung_luc()
+        {
+            yield return new EnterPlayMode();
+            yield return VerifySpawnCap();
+            yield return new ExitPlayMode();
+        }
+
+        public static IEnumerator VerifySpawnCap()
+        {
+            var load = SceneManager.LoadSceneAsync("Stage_1_1");
+            while (!load.isDone || SceneManager.GetActiveScene().name != "Stage_1_1")
+                yield return null;
+            int loadedFrame = Time.frameCount;
+            while (Time.frameCount <= loadedFrame + 1) yield return null;
+
+            var spawner = Find("Stages.EnemySpawner");
+            Component gate = (Component)Object.FindAnyObjectByType(GameType("Stages.StageWaveGate"));
+            Component tank = Property<Component>(Find("Tanks.GameController"), "PlayerTank");
+            float oldScale = Time.timeScale;
+            int peak = 0;
+            int maxWaves = 0;
+            try
+            {
+                Time.timeScale = 5f;
+                for (int round = 0; round < 40; round++)
+                {
+                    int alive = Property<int>(spawner, "AliveCount");
+                    if (alive > peak) peak = alive;
+
+                    var enemies = Property<IEnumerable>(spawner, "Active").Cast<Component>()
+                        .Where(enemy => enemy != null).ToArray();
+                    foreach (var enemy in enemies) Damage(enemy);
+                    yield return null;
+
+                    var stubborn = Property<IEnumerable>(spawner, "Active").Cast<Component>()
+                        .Where(enemy => enemy != null && Property<bool>(enemy, "IsAlive")).ToArray();
+                    foreach (var enemy in stubborn) Call(spawner, "Despawn", enemy);
+
+                    // 1-1 chặn đợt 2 sau cửa: dọn xong đợt 1 thì phải cho xe qua cửa mới nổ đợt 2.
+                    if (gate != null && Property<bool>(gate, "IsOpen"))
+                    {
+                        var entrance = gate.GetComponent<BoxCollider2D>();
+                        MoveAndSimulate(tank, entrance.bounds.center);
+                    }
+
+                    Call(spawner, "TickWaves", 4f);
+                    yield return new WaitForSeconds(0.2f);
+
+                    // Khi ải đã Cleared, StopWaves() xoá lịch nên WavesFired tụt về 0 —
+                    // phải ghi lại đỉnh trong lúc chạy thay vì đọc sau vòng lặp.
+                    int fired = Property<int>(spawner, "WavesFired");
+                    if (fired > maxWaves) maxWaves = fired;
+
+                    if (fired >= 3 && Property<int>(spawner, "AliveCount") == 0) break;
+                }
+            }
+            finally
+            {
+                Time.timeScale = oldScale;
+            }
+
+            Assert.That(peak, Is.LessThanOrEqualTo(16), "Sân không được quá 16 quái sống cùng lúc");
+            var director = Find("Stages.StageDirector");
+            Assert.That(maxWaves, Is.EqualTo(3),
+                $"1-1 phải nổ đủ 3 đợt (state={Property<object>(director, "State")}, "
+                + $"giây={Property<float>(director, "Elapsed"):0.0}, peak={peak}, còn sống={Property<int>(spawner, "AliveCount")})");
+            Assert.That(Property<int>(spawner, "AliveCount"), Is.EqualTo(0), "Phải dọn sạch được cả ải");
+        }
+
         public static IEnumerator VerifyMonesEscort()
         {
             var load = SceneManager.LoadSceneAsync("Stage_1_3");
@@ -59,7 +129,8 @@ namespace IronWasteland.Tests
                 while (Time.time < until) yield return null;
                 Assert.That(Vector3.Distance(escort.transform.position, start), Is.LessThan(.05f),
                     "Mones must wait for the first radar.");
-                Assert.That(Property<int>(spawner, "WavesFired"), Is.Zero);
+                // Trạm 1 có đợt canh gác riêng nên đợt đầu đã nổ, nhưng xe Mones vẫn chờ radar.
+                Assert.That(Property<int>(spawner, "WavesFired"), Is.EqualTo(1));
                 Assert.That(Property<string>(objectiveText, "text"), Does.Contain("đứng yên 5 giây"));
 
                 MoveAndSimulate(player, radar.transform.position);
@@ -67,14 +138,18 @@ namespace IronWasteland.Tests
                 while (Time.time < until) yield return null;
                 Assert.That(Property<int>(spawner, "WavesFired"), Is.EqualTo(1));
                 Assert.That(Property<bool>(radar, "IsActivated"), Is.False);
-                Assert.That(Property<string>(objectiveText, "text"), Does.Contain("Dọn quái quanh radar"));
+                // Quái nay ra theo cụm nên quanh trạm có thể chưa có con nào: khi đó radar bỏ qua
+                // pha dọn quái và vào thẳng pha giữ vị trí. Cả hai đều là hướng dẫn hợp lệ.
+                string guidance = Property<string>(objectiveText, "text");
+                Assert.That(guidance.Contains("Dọn quái quanh radar") || guidance.Contains("Giữ vị trí"), Is.True,
+                    "Radar phải hướng dẫn dọn quái hoặc giữ vị trí, nhưng đang là: " + guidance);
 
                 MoveAndSimulate(player, start);
                 yield return null;
                 MoveAndSimulate(player, radar.transform.position);
                 yield return null;
                 Assert.That(Property<int>(spawner, "WavesFired"), Is.EqualTo(1));
-                KillFirstWave(spawner, Find("Stages.StageWaveGate"), "1-3 radar");
+                yield return KillFirstWave(spawner, Find("Stages.StageWaveGate"), "1-3 radar");
                 until = Time.time + 7f;
                 while (!Property<bool>(radar, "IsActivated") && Time.time < until) yield return null;
                 Assert.That(Property<bool>(radar, "IsActivated"), Is.True);
@@ -91,13 +166,17 @@ namespace IronWasteland.Tests
                 Assert.That(Property<float>(escort, "Health01"), Is.LessThan(health));
                 Call(spawner, "Despawn", enemy);
 
-                until = Time.time + 45f;
+                // Lộ trình Mones dài 159 m (đặc tả yêu cầu 150 m): ở tốc độ 2,5 m/s cần ~64 giây.
+                until = Time.time + 300f;
                 while (!Property<bool>(escort, "HasArrived") && Time.time < until)
                 {
                     MoveAndSimulate(player, escort.transform.position + 4f * Vector3.down);
                     yield return null;
                 }
-                Assert.That(Property<bool>(escort, "HasArrived"), Is.True);
+                Assert.That(Property<bool>(escort, "HasArrived"), Is.True,
+                    $"travelled={Property<float>(escort, "Travelled"):0.0} waitingPlayer={Property<bool>(escort, "IsWaitingForPlayer")} " +
+                    $"waitingRadar={Property<bool>(escort, "IsWaitingForRadar")} destroyed={Property<bool>(escort, "IsDestroyed")} " +
+                    $"pos={escort.transform.position}");
                 Assert.That(GameObject.Find("MonesExtraction"), Is.Not.Null);
                 Assert.That(Property<string>(escort, "StatusLabel"), Is.EqualTo("ĐÃ TỚI ĐÍCH"));
             }
@@ -135,21 +214,13 @@ namespace IronWasteland.Tests
                 VerifySpawnZones(spawner, gate, bounds, code);
                 if (gate != null)
                 {
-                    if (code == "1_3")
-                    {
-                        Assert.That(Property<int>(spawner, "WavesFired"), Is.Zero, code);
-                        MoveAndSimulate(tank, GameObject.Find("Radar_1").transform.position);
-                        float waveDeadline = Time.time + 1f;
-                        while (Property<int>(spawner, "WavesFired") == 0 && Time.time < waveDeadline)
-                            yield return null;
-                    }
                     Assert.That(Property<int>(spawner, "WavesFired"), Is.EqualTo(1), code);
                     Collider2D barrier = gate.GetComponentsInChildren<Collider2D>().Single(c => !c.isTrigger);
                     Assert.That(barrier.enabled, Is.True, code);
                     VerifyDivider(gate, code);
                     Call(spawner, "TickWaves", 180f);
                     Assert.That(Property<int>(spawner, "WavesFired"), Is.EqualTo(1), code);
-                    KillFirstWave(spawner, gate, code);
+                    yield return KillFirstWave(spawner, gate, code);
                     Assert.That(barrier.enabled, Is.False, code);
                     Assert.That(Property<int>(spawner, "WavesFired"), Is.EqualTo(1), code);
 
@@ -162,9 +233,14 @@ namespace IronWasteland.Tests
                     MoveAndSimulate(tank, entrance.bounds.center);
                     Assert.That(Property<int>(spawner, "WavesFired"), Is.EqualTo(2), code);
                 }
+                else if (code == "2_5")
+                {
+                    // Ải cuối bắt đầu thẳng bằng boss, không có đợt quái nào.
+                    Assert.That(Property<int>(spawner, "WavesFired"), Is.Zero, code);
+                }
                 else
                 {
-                    float secondWaveAt = code == "1_2" ? 40f : code == "2_2" ? 45f : 90f;
+                    float secondWaveAt = code == "1_2" ? 40f : 30f;
                     Call(spawner, "TickWaves", secondWaveAt - 1f);
                     Assert.That(Property<int>(spawner, "WavesFired"), Is.EqualTo(1), code);
                     Call(spawner, "TickWaves", 1f);
@@ -194,14 +270,34 @@ namespace IronWasteland.Tests
             ((Behaviour)Find("UI.StageHUD")).enabled = false;
             var director = Find("Stages.StageDirector");
             var gate = Find("Stages.StageWaveGate");
-            for (int i = 0; i < 3; i++) Call(director, "ReportTargetDestroyed", "core");
-            Call(director, "Tick", 0f);
-            Assert.That(Property<object>(director, "State").ToString(), Is.EqualTo("Running"));
-
             var spawner = Find("Stages.EnemySpawner");
-            KillFirstWave(spawner, gate, "1-4");
+
+            // Boss 1 chưa thể bị hạ trước khi qua cửa: đợt boss chỉ mở sau khi vượt cửa Khu 1.
+            Assert.That(Property<object>(director, "State").ToString(), Is.EqualTo("Running"),
+                "Must not clear before crossing the gate");
+
+            yield return KillFirstWave(spawner, gate, "1-4");
+            Call(spawner, "TickWaves", 180f);
+            Assert.That(Property<int>(spawner, "WavesFired"), Is.EqualTo(1),
+                "Boss wave must stay closed while the gate is closed");
+
             var player = Property<Component>(Find("Tanks.GameController"), "PlayerTank");
             MoveAndSimulate(player, gate.GetComponent<BoxCollider2D>().bounds.center);
+            Call(director, "Tick", 0f);
+            Assert.That(Property<int>(spawner, "WavesFired"), Is.EqualTo(2), "Boss 1 starts after the gate");
+            Assert.That(Property<object>(director, "State").ToString(), Is.EqualTo("Running"),
+                "Boss 1 alone is not enough to clear the stage");
+
+            // Boss 2 chỉ xuất hiện sau khi boss 1 bị hạ.
+            Call(director, "ReportTargetDestroyed", "boss");
+            Call(spawner, "TickWaves", 0f);
+            Assert.That(Property<int>(spawner, "WavesFired"), Is.EqualTo(3), "Reinforcement wave after boss 1");
+            Call(spawner, "TickWaves", 30f);
+            Assert.That(Property<int>(spawner, "WavesFired"), Is.EqualTo(4), "Boss 2 waits its turn");
+            Assert.That(Property<object>(director, "State").ToString(), Is.EqualTo("Running"),
+                "Killing boss 1 must not clear a two-boss stage");
+
+            Call(director, "ReportTargetDestroyed", "boss");
             Call(director, "Tick", 0f);
             Assert.That(Property<object>(director, "State").ToString(), Is.EqualTo("Cleared"));
         }
@@ -251,13 +347,29 @@ namespace IronWasteland.Tests
             }
         }
 
-        private static void KillFirstWave(Component spawner, Component gate, string stage)
+        private static IEnumerator KillFirstWave(Component spawner, Component gate, string stage)
         {
-            var enemies = Property<IEnumerable>(spawner, "Active").Cast<Component>().ToArray();
-            Assert.That(enemies.Length, Is.GreaterThan(1), stage);
-            foreach (var enemy in enemies.Take(enemies.Length - 1)) Damage(enemy);
             Assert.That(Property<bool>(gate, "IsOpen"), Is.False, stage);
-            Damage(enemies.Last());
+
+            // Quái nay ra theo cụm (EnemyWave.ClusterSize/ClusterInterval): dọn hết cụm đang có,
+            // cho thời gian trôi để cụm kế tiếp ra và để frame xử lý chết, lặp tới khi cả đợt sạch.
+            for (int round = 0; round < 30 && !Property<bool>(gate, "IsOpen"); round++)
+            {
+                var enemies = Property<IEnumerable>(spawner, "Active").Cast<Component>()
+                    .Where(enemy => enemy != null).ToArray();
+                foreach (var enemy in enemies) Damage(enemy);
+                yield return null;
+
+                // Ký Sinh Thiên Thạch bất tử trong lúc lao vào tự nổ: test dọn nốt bằng Despawn
+                // để đoạn này chỉ kiểm luồng cửa-đợt, không phụ thuộc AI tự huỷ của quái.
+                var stubborn = Property<IEnumerable>(spawner, "Active").Cast<Component>()
+                    .Where(enemy => enemy != null && Property<bool>(enemy, "IsAlive")).ToArray();
+                foreach (var enemy in stubborn) Call(spawner, "Despawn", enemy);
+
+                Call(spawner, "TickWaves", 5f);
+                yield return new WaitForSeconds(0.25f);
+            }
+
             Assert.That(Property<bool>(gate, "IsOpen"), Is.True, stage);
         }
 

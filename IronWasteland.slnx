@@ -1,6 +1,7 @@
 ﻿<Solution>
   <Project Path="Assembly-CSharp.csproj" />
-  <Project Path="Assembly-CSharp-Editor.csproj" />
-  <Project Path="IronWasteland.UiModels.csproj" />
   <Project Path="IronWasteland.Tests.EditMode.csproj" />
+  <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="IronWasteland.NetModels.csproj" />
+  <Project Path="IronWasteland.UiModels.csproj" />
 </Solution>

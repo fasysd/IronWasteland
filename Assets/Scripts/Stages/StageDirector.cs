@@ -445,9 +445,10 @@ namespace IronWasteland.Stages
 
         #region Su kien tu ben ngoai (vat the muc tieu, xe ho tong, radar)
 
-        /// <summary>Vat the muc tieu (Cum Nam Me, Tru Dien Truong...) vua bi pha huy.</summary>
+        /// <summary>Vat the muc tieu (Cum Nam Me, Tru Dien Truong, Boss...) vua bi pha huy.</summary>
         public void ReportTargetDestroyed(string targetId)
         {
+            if (spawner != null) spawner.NotifyTargetDestroyed(targetId);
             for (int i = 0; i < m_Objectives.Count; i++) m_Objectives[i].OnTargetDestroyed(targetId);
         }
 

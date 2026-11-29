@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Stages.StageDefinition
   stageCode: 2-3
   stageName: "\u0110\u1ED9t K\xEDch Ti\u1EC1n \u0110\u1ED3n"
-  winConditionDescription: "Ph\xe1 3 th\xe1p ph\xf2ng th\u1ee7 & h\u1ed9 t\u1ed1ng xe ph\xe1 th\xe0nh 30m"
+  winConditionDescription: "B\u1EA3o v\u1EC7 Xe Ph\xE1 Th\xE0nh \u0111\u1EC3 ph\xE1
+    3 Tr\u1EE5 \u0110i\u1EC7n Tr\u01B0\u1EDDng"
   rewardGems: 70
   rewardAccessoryCount: 1
   guaranteeAccessories: 0

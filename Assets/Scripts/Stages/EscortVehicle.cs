@@ -70,6 +70,7 @@ namespace IronWasteland.Stages
         public string EscortId => escortId;
         public string DisplayName => displayName;
         public IReadOnlyList<Vector2> Waypoints => waypoints;
+        public float MaxHealth => maxHealth;
         public float Health01 => maxHealth > 0f ? Mathf.Clamp01(currentHealth / maxHealth) : 0f;
         public float Travelled => m_Travelled;
         public bool IsDestroyed => m_Destroyed;

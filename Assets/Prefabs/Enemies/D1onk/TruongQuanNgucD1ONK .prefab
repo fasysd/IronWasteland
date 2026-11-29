@@ -1679,6 +1679,7 @@ GameObject:
   - component: {fileID: 3055714485745801555}
   - component: {fileID: 2368908414694487185}
   - component: {fileID: 5973640717909681433}
+  - component: {fileID: 7927660854631541739}
   m_Layer: 7
   m_Name: 'TruongQuanNgucD1ONK '
   m_TagString: Untagged
@@ -1909,6 +1910,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Net.EnemyNetState
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &7927660854631541739
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2997488555990479441}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd2295be8daf2cf46b917f08d2231cb5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Stages.DestructibleTarget
+  targetId: boss
+  director: {fileID: 0}
+  showHealthBar: 1
+  healthBarOffset: {x: 0, y: 1.2, z: 0}
 --- !u!1 &3072718851655084315
 GameObject:
   m_ObjectHideFlags: 0

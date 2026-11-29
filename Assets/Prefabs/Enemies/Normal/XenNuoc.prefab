@@ -55,9 +55,9 @@ MonoBehaviour:
   model: {fileID: 2874064844783536822}
   displayName: XenNuoc
   stats:
-    Attack: 150
-    Defense: 24
-    MaxHealth: 360
+    Attack: 112
+    Defense: 7
+    MaxHealth: 110
     MoveSpeed: 600
   currentHealth: 0
   anchorPointD: {x: 0, y: 0}

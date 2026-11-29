@@ -59,6 +59,12 @@ namespace IronWasteland.Stages
         private readonly Dictionary<EnemyBrain, int> m_EnemyWaves = new Dictionary<EnemyBrain, int>();
         private readonly Dictionary<int, int> m_LivingWaveEnemies = new Dictionary<int, int>();
 
+        /// <summary>Id vật thể mục tiêu đã bị phá -> thời điểm phá (giây kể từ lúc màn bắt đầu).</summary>
+        private readonly Dictionary<string, float> m_DestroyedTargets = new Dictionary<string, float>();
+
+        /// <summary>Trạm radar đã bật -> thời điểm bật, để tính độ trễ của đợt chờ radar.</summary>
+        private readonly Dictionary<RadarStation, float> m_RadarActivatedAt = new Dictionary<RadarStation, float>();
+
         private WaveTimeline m_Timeline;
         private bool m_WavesRunning;
         private int m_RemoteWavesFired;
@@ -189,7 +195,9 @@ namespace IronWasteland.Stages
             for (int i = 0; i < count; i++)
             {
                 EnemyWave wave = waves[i];
-                startTimes.Add(wave != null && wave.StartRadar == null ? Mathf.Max(0f, wave.StartTime) : 0f);
+                startTimes.Add(wave != null && wave.StartRadar == null && string.IsNullOrEmpty(wave.StartAfterTargetDestroyed)
+                    ? Mathf.Max(0f, wave.StartTime)
+                    : 0f);
             }
 
             m_Timeline = new WaveTimeline(startTimes);
@@ -223,22 +231,7 @@ namespace IronWasteland.Stages
                     continue;
                 }
 
-                RadarStation radar = waves[index]?.StartRadar;
-                if (radar != null && !radar.HasStartedActivation)
-                {
-                    i++;
-                    continue;
-                }
-
-                // Giữ lại đợt đến giờ nếu người chơi chưa đi qua cửa của đợt trước.
-                bool waitingForGate = false;
-                foreach (int gatedIndex in m_WaveGates.Keys)
-                {
-                    if (gatedIndex >= index || m_StartedWaves.Contains(gatedIndex)) continue;
-                    waitingForGate = true;
-                    break;
-                }
-                if (waitingForGate)
+                if (IsHeld(index))
                 {
                     i++;
                     continue;
@@ -247,7 +240,57 @@ namespace IronWasteland.Stages
                 m_DueWaves.RemoveAt(i);
                 SpawnWave(index);
             }
+
+            TickDrips(deltaTime);
         }
+
+        /// <summary>
+        /// Đợt đã đến giờ nhưng chưa được nổ: radar khởi động chưa xong, mục tiêu trong
+        /// <see cref="EnemyWave.StartAfterTargetDestroyed"/> chưa bị phá, hoặc cửa của đợt
+        /// phía trước chưa mở.
+        /// </summary>
+        private bool IsHeld(int index)
+        {
+            EnemyWave wave = index >= 0 && index < waves.Count ? waves[index] : null;
+            if (wave == null) return false;
+
+            if (wave.StartRadar != null)
+            {
+                if (!wave.StartRadar.HasStartedActivation) return true;
+
+                // StartTime của đợt chờ radar là số giây trễ SAU khi trạm được kích hoạt,
+                // không phải mốc tuyệt đối tính từ lúc màn bắt đầu.
+                if (!m_RadarActivatedAt.TryGetValue(wave.StartRadar, out float activatedAt))
+                {
+                    activatedAt = m_Timeline.Elapsed;
+                    m_RadarActivatedAt[wave.StartRadar] = activatedAt;
+                }
+
+                float radarReadyAt = activatedAt + Mathf.Max(0f, wave.StartTime);
+                if (m_Timeline.Elapsed < radarReadyAt) return true;
+            }
+
+            // Đợt chờ mục tiêu bị phá (ví dụ boss 1 chết mới gọi boss 2).
+            if (!string.IsNullOrEmpty(wave.StartAfterTargetDestroyed))
+            {
+                if (!m_DestroyedTargets.TryGetValue(wave.StartAfterTargetDestroyed, out float destroyedAt)) return true;
+
+                float readyAt = destroyedAt + Mathf.Max(0f, wave.StartTime);
+                if (m_Timeline.Elapsed < readyAt) return true;
+            }
+
+            // Giữ lại đợt nếu người chơi chưa đi qua cửa của đợt trước.
+            foreach (int gatedIndex in m_WaveGates.Keys)
+            {
+                if (gatedIndex >= index || m_StartedWaves.Contains(gatedIndex)) continue;
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Trần số quái sống cùng lúc (0 = không giới hạn).</summary>
+        public int MaxAlive => maxAlive;
 
         /// <summary>Dừng lịch wave (đổi màn / thua).</summary>
         public void StopWaves()
@@ -255,11 +298,126 @@ namespace IronWasteland.Stages
             m_WavesRunning = false;
             m_Timeline = null;
             m_DueWaves.Clear();
+            m_Drips.Clear();
             m_StartedWaves.Clear();
             m_EnemyWaves.Clear();
             m_LivingWaveEnemies.Clear();
+            m_DestroyedTargets.Clear();
+            m_RadarActivatedAt.Clear();
             m_RemoteWavesFired = 0;
             WaveIndex = -1;
+        }
+
+        /// <summary>
+        /// Báo một vật thể mục tiêu vừa bị phá. Đợt quái có StartAfterTargetDestroyed trùng id
+        /// sẽ được tính giờ từ thời điểm này (StartTime là số giây chờ sau đó).
+        /// </summary>
+        internal void NotifyTargetDestroyed(string targetId)
+        {
+            if (string.IsNullOrEmpty(targetId)) return;
+            m_DestroyedTargets[targetId] = m_Timeline != null ? m_Timeline.Elapsed : 0f;
+        }
+
+        /// <summary>Một nhóm quái còn chờ ra của đợt đang chạy (rải theo cụm).</summary>
+        private sealed class PendingGroup
+        {
+            public EnemyWaveSpawn Spawn;
+            public SpawnZone Zone;
+            public int Remaining;
+        }
+
+        /// <summary>Trạng thái rải quái của một đợt đã bắt đầu.</summary>
+        private sealed class WaveDrip
+        {
+            public int Index;
+            public int ClusterSize;
+            public float Interval;
+            public float Timer;
+            public int Cursor;
+            public readonly List<PendingGroup> Groups = new List<PendingGroup>();
+
+            public bool Finished => Cursor >= Groups.Count;
+
+            /// <summary>Số quái của đợt còn chờ ra (chưa spawn).</summary>
+            public int PendingCount()
+            {
+                int total = 0;
+                for (int i = Cursor; i < Groups.Count; i++)
+                {
+                    total += Mathf.Max(0, Groups[i].Remaining);
+                }
+
+                return total;
+            }
+        }
+
+        private readonly List<WaveDrip> m_Drips = new List<WaveDrip>();
+
+        /// <summary>
+        /// Ra một cụm quái. Trả về ngay nếu chạm trần số quái sống: phần còn lại nằm trong
+        /// hàng đợi và sẽ ra ở lần tick sau, không bị mất.
+        /// </summary>
+        private void ReleaseCluster(WaveDrip drip)
+        {
+            int budget = drip.ClusterSize > 0 ? drip.ClusterSize : int.MaxValue;
+            int released = 0;
+
+            while (!drip.Finished && released < budget)
+            {
+                if (IsFull) return;
+
+                PendingGroup group = drip.Groups[drip.Cursor];
+                Vector2 position = group.Zone != null ? group.Zone.RandomPoint() : (Vector2)transform.position;
+                EnemyBrain enemy = Spawn(group.Spawn.Enemy, position, group.Spawn.SpeedMultiplier);
+                if (enemy == null) return;
+
+                m_EnemyWaves[enemy] = drip.Index;
+                group.Remaining--;
+                released++;
+                if (group.Remaining <= 0) drip.Cursor++;
+            }
+        }
+
+        private void TickDrips(float deltaTime)
+        {
+            for (int i = m_Drips.Count - 1; i >= 0; i--)
+            {
+                WaveDrip drip = m_Drips[i];
+
+                if (!drip.Finished)
+                {
+                    if (drip.Interval <= 0f)
+                    {
+                        ReleaseCluster(drip);
+                    }
+                    else
+                    {
+                        drip.Timer += deltaTime;
+                        if (drip.Timer >= drip.Interval)
+                        {
+                            drip.Timer -= drip.Interval;
+                            ReleaseCluster(drip);
+                        }
+                    }
+                }
+
+                // Đối soát số còn sống thay vì tin vào bộ đếm trừ dần: quái bị huỷ vì lý do
+                // khác (pool, despawn mạng) vẫn không làm đợt kẹt không bao giờ mở cửa.
+                int alive = 0;
+                for (int a = 0; a < m_Active.Count; a++)
+                {
+                    EnemyBrain living = m_Active[a];
+                    if (living != null && living.IsAlive && m_EnemyWaves.TryGetValue(living, out int waveIndex) && waveIndex == drip.Index) alive++;
+                }
+
+                int total = alive + drip.PendingCount();
+                m_LivingWaveEnemies[drip.Index] = total;
+
+                if (total > 0) continue;
+
+                m_Drips.RemoveAt(i);
+                WaveCleared?.Invoke(drip.Index);
+            }
         }
 
         private bool SpawnWave(int index)
@@ -271,7 +429,13 @@ namespace IronWasteland.Stages
             EnemyWave wave = waves[index];
             if (wave == null) return true;
 
-            int spawned = 0;
+            WaveDrip drip = new WaveDrip
+            {
+                Index = index,
+                ClusterSize = Mathf.Max(0, wave.ClusterSize),
+                Interval = Mathf.Max(0f, wave.ClusterInterval),
+            };
+
             if (wave.Spawns != null)
             {
                 for (int i = 0; i < wave.Spawns.Count; i++)
@@ -279,26 +443,30 @@ namespace IronWasteland.Stages
                     EnemyWaveSpawn spawn = wave.Spawns[i];
                     if (spawn == null || spawn.Enemy == null) continue;
 
-                    SpawnZone zone = PickZone(spawn.ZoneId);
-                    int count = Mathf.Max(1, spawn.Count);
-                    for (int c = 0; c < count; c++)
+                    drip.Groups.Add(new PendingGroup
                     {
-                        Vector2 position = zone != null ? zone.RandomPoint() : (Vector2)transform.position;
-                        EnemyBrain enemy = Spawn(spawn.Enemy, position, spawn.SpeedMultiplier);
-                        if (enemy == null) continue;
-                        m_EnemyWaves[enemy] = index;
-                        spawned++;
-                    }
+                        Spawn = spawn,
+                        Zone = PickZone(spawn.ZoneId),
+                        Remaining = Mathf.Max(1, spawn.Count),
+                    });
                 }
             }
 
-            if (spawned > 0) m_LivingWaveEnemies[index] = spawned;
+            // Đếm trước toàn bộ quái của đợt (kể cả cụm chưa ra) để cửa phía sau chỉ mở khi
+            // đã dọn sạch cả đợt, và để cụm bị trần chặn nằm lại hàng đợi thay vì biến mất.
+            m_LivingWaveEnemies[index] = wave.TotalCount;
+
+            m_Drips.Add(drip);
+            ReleaseCluster(drip);
+
             WaveStarted?.Invoke(index, wave);
             foreach (StageWaveGate gate in m_WaveGates.Values) gate.PublishState();
 
+            if (wave.TotalCount == 0) WaveCleared?.Invoke(index);
+
             if (logEvents)
             {
-                Debug.Log($"[EnemySpawner] Đợt {index + 1}/{TotalWaves} '{wave.Label}' - {wave.TotalCount} quái tại {m_Timeline.Elapsed:0.0}s");
+                Debug.Log($"[EnemySpawner] Đợt {index + 1}/{TotalWaves} '{wave.Label}' - {wave.TotalCount} quái tại {m_Timeline.Elapsed:0.0}s (cụm {Mathf.Max(1, drip.ClusterSize)} con / {drip.Interval:0.0}s)");
             }
             return true;
         }
@@ -417,6 +585,7 @@ namespace IronWasteland.Stages
         /// <summary>Thu hoi toan bo quai dang song.</summary>
         public void DespawnAll()
         {
+            m_Drips.Clear();
             for (int i = m_Active.Count - 1; i >= 0; i--)
             {
                 EnemyBrain enemy = m_Active[i];

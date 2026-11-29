@@ -382,6 +382,7 @@ GameObject:
   - component: {fileID: 3937118122432078874}
   - component: {fileID: 759285694885550852}
   - component: {fileID: 1809748227535492101}
+  - component: {fileID: 1816339234465412202}
   m_Layer: 7
   m_Name: SEAUBEARUS
   m_TagString: Untagged
@@ -606,6 +607,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Net.EnemyNetState
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &1816339234465412202
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2997488555990479441}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd2295be8daf2cf46b917f08d2231cb5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Stages.DestructibleTarget
+  targetId: boss
+  director: {fileID: 0}
+  showHealthBar: 1
+  healthBarOffset: {x: 0, y: 1.2, z: 0}
 --- !u!1 &3193148996931209423
 GameObject:
   m_ObjectHideFlags: 0

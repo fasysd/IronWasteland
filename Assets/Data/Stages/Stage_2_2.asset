@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: Stage_2_2
   m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Stages.StageDefinition
   stageCode: 2-2
-  stageName: "\u0110\u1EA7m L\u1EA7y \u0110\u1ED9c Kh\xED"
-  winConditionDescription: "Sinh t\u1ed3n 120 gi\xe2y"
+  stageName: "\u0110\u1EA7m L\u1EA7y \u0110\u1ED9c Kh\xED & B\xE3o \u0110i\u1EC7n"
+  winConditionDescription: "Ph\xE1 h\u1EE7y 4 C\u1EE5m N\u1EA5m M\u1EB9 v\xE0 sinh
+    t\u1ED3n trong 120 gi\xE2y"
   rewardGems: 60
   rewardAccessoryCount: 1
   guaranteeAccessories: 0
