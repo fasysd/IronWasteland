@@ -334,6 +334,11 @@ namespace IronWasteland.Tests
                                 $"{stage}/{enemy.name}: giáp phải là {want.Def}");
                             Assert.That((float)Get(stats, "Attack"), Is.EqualTo(want.Atk).Within(0.5f),
                                 $"{stage}/{enemy.name}: sát thương phải là {want.Atk}");
+
+                            // Yêu cầu của người dùng: quái chậm lại 25% so với tốc độ gốc.
+                            float slowSpeed = Mathf.Round(BaseMoveSpeeds[index] * 0.75f);
+                            Assert.That((float)Get(stats, "MoveSpeed"), Is.EqualTo(slowSpeed).Within(1f),
+                                $"{stage}/{enemy.name}: tốc độ phải giảm 25% còn {slowSpeed}");
                         }
                     }
                 }
@@ -354,6 +359,14 @@ namespace IronWasteland.Tests
             "KySinhThienThach", "KIenLuaKhongLo", "XenNuoc", "QuaiVatDamLay", "XaThuTinhThe",
             "QuaiVatTinhThach", "TinhLinhNghiaDia", "SaoDen", "NamDocGaiThach", "TinhLinhSamSetNho",
             "MatTrangDen", "MatTroiDo",
+        };
+
+        /// <summary>Tốc độ gốc (thang thô, /100 ra m/s) trước khi giảm 25% — đúng thứ tự PrefabNames.</summary>
+        private static readonly float[] BaseMoveSpeeds =
+        {
+            600f, 550f, 600f, 550f, 500f,
+            500f, 400f, 0f, 0f, 450f,
+            500f, 125f,
         };
 
         private static System.Type GameType(string name) => System.Type.GetType($"IronWasteland.{name}, Assembly-CSharp", true);

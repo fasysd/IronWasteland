@@ -183,7 +183,7 @@ MonoBehaviour:
     Attack: 26
     Defense: 3
     MaxHealth: 75
-    MoveSpeed: 400
+    MoveSpeed: 300
   currentHealth: 0
   loopMode: 0
   waypoints:

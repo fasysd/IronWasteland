@@ -58,7 +58,7 @@ MonoBehaviour:
     Attack: 97
     Defense: 9
     MaxHealth: 130
-    MoveSpeed: 550
+    MoveSpeed: 412
   currentHealth: 0
   anchorPointD: {x: 0, y: 0}
   autoSetAnchorDFromSpawnPosition: 1

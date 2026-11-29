@@ -16,7 +16,7 @@
 | :--- | :--- | :--- |
 | `IronWasteland.UiModels` | `Assets/Scripts/UI/Models/` | Pure C# ViewModels (`noEngineReferences: true`), test độc lập không cần Unity runtime. |
 | `IronWasteland.NetModels` | `Assets/Scripts/Net/Models/` | Pure C# LAN room/protocol models (`noEngineReferences: true`). |
-| `IronWasteland.Tests.EditMode` | `Assets/Tests/EditMode/` | 17 bộ EditMode tests cho Models, Contracts, Scene/UI wiring, dữ liệu 9 ải (`StageMissionSpecTests`), độ phủ glyph UI (`UiFontCoverageTests`) và reset quái tái sinh từ pool (`KySinhThienThachResetTests`). |
+| `IronWasteland.Tests.EditMode` | `Assets/Tests/EditMode/` | 18 bộ EditMode tests cho Models, Contracts, Scene/UI wiring, dữ liệu 9 ải (`StageMissionSpecTests`), độ phủ glyph UI (`UiFontCoverageTests`) và reset quái tái sinh từ pool (`KySinhThienThachResetTests`, `EnemyPoolResetTests`). |
 | `Assembly-CSharp` | `Assets/Scripts/` | Toàn bộ gameplay runtime (Core, Tanks, Enemies, Stages, Net, Save, Audio, UI). |
 | `Assembly-CSharp-Editor` | `Assets/Editor/`, `Assets/Scripts/Editor/` | Các `*Builder.cs`, `UITheme.cs`, `StageDataValidator.cs`, `StageQAAudit.cs`, `StageMissionAuthoring.cs`, `NetBuildRunner.cs`, `TuThanNguyenToSetupEditor.cs`. |
 

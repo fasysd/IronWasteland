@@ -44,6 +44,17 @@ namespace IronWasteland.Enemies.Normal
             }
         }
 
+        /// <summary>
+        /// Quái tái dùng từ pool: nếu bị trả về pool giữa lúc cast thì cờ isCastingSkill còn
+        /// nguyên và con quái mới sẽ đứng yên vĩnh viễn (OnBrainTick return sớm mỗi frame).
+        /// </summary>
+        protected override void OnRespawnReset()
+        {
+            isCastingSkill = false;
+            currentCooldownTimer = 0f;
+            skill?.CancelCast();
+        }
+
         protected override void OnBrainTick(float deltaTime)
         {
             if (currentCooldownTimer > 0f)

@@ -67,6 +67,9 @@ namespace IronWasteland.EditorTools
             public float Hp;
             public float Defense;
             public float Attack;
+
+            /// <summary>Tốc độ di chuyển (thang thô, /100 ra m/s) sau khi giảm 25%.</summary>
+            public float MoveSpeed;
         }
 
         /// <summary>
@@ -75,18 +78,18 @@ namespace IronWasteland.EditorTools
         /// </summary>
         private static readonly TrashBalance[] TrashBalanceTable =
         {
-            new TrashBalance { Prefab = "KySinhThienThach",   Hp = 30f,  Defense = 0f,  Attack = 112f },
-            new TrashBalance { Prefab = "KIenLuaKhongLo",     Hp = 130f, Defense = 9f,  Attack = 97f },
-            new TrashBalance { Prefab = "XenNuoc",            Hp = 110f, Defense = 7f,  Attack = 112f },
-            new TrashBalance { Prefab = "QuaiVatDamLay",      Hp = 115f, Defense = 10f, Attack = 135f },
-            new TrashBalance { Prefab = "XaThuTinhThe",       Hp = 60f,  Defense = 8f,  Attack = 56f },
-            new TrashBalance { Prefab = "QuaiVatTinhThach",   Hp = 66f,  Defense = 5f,  Attack = 37f },
-            new TrashBalance { Prefab = "TinhLinhNghiaDia",   Hp = 75f,  Defense = 3f,  Attack = 26f },
-            new TrashBalance { Prefab = "SaoDen",             Hp = 135f, Defense = 6f,  Attack = 124f },
-            new TrashBalance { Prefab = "NamDocGaiThach",     Hp = 115f, Defense = 8f,  Attack = 82f },
-            new TrashBalance { Prefab = "TinhLinhSamSetNho",  Hp = 78f,  Defense = 3f,  Attack = 127f },
-            new TrashBalance { Prefab = "MatTrangDen",        Hp = 80f,  Defense = 10f, Attack = 11f },
-            new TrashBalance { Prefab = "MatTroiDo",          Hp = 216f, Defense = 12f, Attack = 180f },
+            new TrashBalance { Prefab = "KySinhThienThach",   Hp = 30f,  Defense = 0f,  Attack = 112f, MoveSpeed = 450f },
+            new TrashBalance { Prefab = "KIenLuaKhongLo",     Hp = 130f, Defense = 9f,  Attack = 97f,  MoveSpeed = 412f },
+            new TrashBalance { Prefab = "XenNuoc",            Hp = 110f, Defense = 7f,  Attack = 112f, MoveSpeed = 450f },
+            new TrashBalance { Prefab = "QuaiVatDamLay",      Hp = 115f, Defense = 10f, Attack = 135f, MoveSpeed = 412f },
+            new TrashBalance { Prefab = "XaThuTinhThe",       Hp = 60f,  Defense = 8f,  Attack = 56f,  MoveSpeed = 375f },
+            new TrashBalance { Prefab = "QuaiVatTinhThach",   Hp = 66f,  Defense = 5f,  Attack = 37f,  MoveSpeed = 375f },
+            new TrashBalance { Prefab = "TinhLinhNghiaDia",   Hp = 75f,  Defense = 3f,  Attack = 26f,  MoveSpeed = 300f },
+            new TrashBalance { Prefab = "SaoDen",             Hp = 135f, Defense = 6f,  Attack = 124f, MoveSpeed = 0f },
+            new TrashBalance { Prefab = "NamDocGaiThach",     Hp = 115f, Defense = 8f,  Attack = 82f,  MoveSpeed = 0f },
+            new TrashBalance { Prefab = "TinhLinhSamSetNho",  Hp = 78f,  Defense = 3f,  Attack = 127f, MoveSpeed = 338f },
+            new TrashBalance { Prefab = "MatTrangDen",        Hp = 80f,  Defense = 10f, Attack = 11f,  MoveSpeed = 375f },
+            new TrashBalance { Prefab = "MatTroiDo",          Hp = 216f, Defense = 12f, Attack = 180f, MoveSpeed = 94f },
         };
 
         [MenuItem("Iron Wasteland/Stages/Hạ độ khó quái thường (12 prefab)")]
@@ -123,6 +126,9 @@ namespace IronWasteland.EditorTools
                     stats.FindPropertyRelative("MaxHealth").floatValue = balance.Hp;
                     stats.FindPropertyRelative("Defense").floatValue = balance.Defense;
                     stats.FindPropertyRelative("Attack").floatValue = balance.Attack;
+
+                    // Giảm 25% tốc độ để người chơi có thời gian xử lý từng cụm quái.
+                    stats.FindPropertyRelative("MoveSpeed").floatValue = balance.MoveSpeed;
                     so.ApplyModifiedPropertiesWithoutUndo();
 
                     PrefabUtility.SaveAsPrefabAsset(contents, path);

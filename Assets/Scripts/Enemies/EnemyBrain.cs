@@ -141,6 +141,10 @@ namespace IronWasteland.Enemies
 
         public virtual void Initialize(EnemyStats overrideStats = null)
         {
+            // Quái được tái dùng từ pool của EnemySpawner: xoá trạng thái của lần sống trước
+            // trước khi đặt lại máu, nếu không cờ "đang cast"/bất tử sẽ theo sang lần sau.
+            OnRespawnReset();
+
             if (overrideStats != null) stats = overrideStats;
             if (stats == null) stats = new EnemyStats();
 
@@ -152,6 +156,12 @@ namespace IronWasteland.Enemies
             model?.RegisterOwner(this);
             model?.PlaySpawn();
         }
+
+        /// <summary>
+        /// Lớp con xoá trạng thái riêng của lần sống trước khi quái được tái sinh từ pool
+        /// (cờ đang thi triển kỹ năng, bất tử, model bị ẩn, agent bị tắt...).
+        /// </summary>
+        protected virtual void OnRespawnReset() { }
 
         /// <summary>
         /// Ap dung che do Co-op theo GDD (nhan doi mau toan bo ke dich).

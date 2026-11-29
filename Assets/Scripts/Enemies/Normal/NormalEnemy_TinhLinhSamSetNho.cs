@@ -218,6 +218,17 @@ namespace IronWasteland.Enemies.Normal
 
 
 
+        /// <summary>
+        /// Quái tái dùng từ pool: xoá cờ cast/cooldown và số mục tiêu dây sét còn sót của lần
+        /// sống trước, nếu không con mới có thể đứng yên vì tưởng vẫn đang thi triển kỹ năng.
+        /// </summary>
+        protected override void OnRespawnReset()
+        {
+            isCasting = false;
+            currentCooldownTimer = 0f;
+            lastChainHitCount = 0;
+        }
+
         protected override void OnBrainTick(float deltaTime)
 
         {

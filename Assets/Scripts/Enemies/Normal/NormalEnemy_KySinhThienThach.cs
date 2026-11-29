@@ -54,11 +54,10 @@ namespace IronWasteland.Enemies.Normal
         /// còn nguyên, model vẫn bị ẩn và con quái đứng yên bất tử giữa sân, khiến đợt quái
         /// không bao giờ sạch (cửa wave kẹt theo).
         /// </summary>
-        public override void Initialize(EnemyStats overrideStats = null)
+        protected override void OnRespawnReset()
         {
-            // Dọn trạng thái của lần sống trước rồi mới khởi tạo lại chỉ số/sự kiện.
+            // Dọn trạng thái của lần sống trước (EnemyBrain.Initialize gọi hook này ở đầu).
             ResetDetonationState();
-            base.Initialize(overrideStats);
         }
 
         private void ResetDetonationState()

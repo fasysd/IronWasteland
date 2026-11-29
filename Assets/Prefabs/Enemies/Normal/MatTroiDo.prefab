@@ -145,7 +145,7 @@ MonoBehaviour:
     Attack: 150
     Defense: 0
     MaxHealth: 100
-    MoveSpeed: 125
+    MoveSpeed: 94
   currentHealth: 0
   anchorPointD: {x: 0, y: 0}
   autoSetAnchorDFromSpawnPosition: 1
@@ -1034,7 +1034,7 @@ MonoBehaviour:
     Attack: 180
     Defense: 12
     MaxHealth: 216
-    MoveSpeed: 0
+    MoveSpeed: 94
   currentHealth: 0
   anchorPointD: {x: 0, y: 0}
   autoSetAnchorDFromSpawnPosition: 1
