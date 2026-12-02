@@ -1254,7 +1254,7 @@ namespace IronWasteland.Enemies
             for (int i = 0; i < allTanks.Length; i++)
             {
                 TankBrain t = allTanks[i];
-                if (t == null || !t.IsAlive || t == excludeTank) continue;
+                if (t == null || !t.IsTargetableByEnemy || t == excludeTank) continue;
 
                 float sqrDist = ((Vector2)t.transform.position - (Vector2)transform.position).sqrMagnitude;
                 if (sqrDist < minSqrDist)

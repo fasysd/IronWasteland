@@ -61,7 +61,7 @@ namespace IronWasteland.Enemies
             if (tank != null)
             {
                 targetTransform = tank.transform;
-                isAlive = tank.IsAlive;
+                isAlive = tank.IsTargetableByEnemy;
                 return true;
             }
 
@@ -96,7 +96,7 @@ namespace IronWasteland.Enemies
             if (tank != null)
             {
                 target = tank;
-                isAlive = tank.IsAlive;
+                isAlive = tank.IsTargetableByEnemy;
                 return true;
             }
 
@@ -115,7 +115,7 @@ namespace IronWasteland.Enemies
         public static bool IsTargetAlive(Component target)
         {
             if (target == null) return false;
-            if (target is TankBrain tank) return tank.IsAlive;
+            if (target is TankBrain tank) return tank.IsTargetableByEnemy;
             if (target is The2FaceLightPoint lightPoint) return lightPoint.IsAlive;
             return TryResolveTargetComponent(target.transform, out _, out bool isAlive) && isAlive;
         }
@@ -171,7 +171,7 @@ namespace IronWasteland.Enemies
             if (owner is TankBrain tb)
             {
                 targetTransform = tb.transform;
-                isAlive = tb.IsAlive;
+                isAlive = tb.IsTargetableByEnemy;
                 return true;
             }
 
@@ -188,7 +188,7 @@ namespace IronWasteland.Enemies
                 if (tank != null)
                 {
                     targetTransform = tank.transform;
-                    isAlive = tank.IsAlive;
+                    isAlive = tank.IsTargetableByEnemy;
                     return true;
                 }
 
@@ -207,7 +207,7 @@ namespace IronWasteland.Enemies
                 if (tank != null)
                 {
                     targetTransform = tank.transform;
-                    isAlive = tank.IsAlive;
+                    isAlive = tank.IsTargetableByEnemy;
                     return true;
                 }
 

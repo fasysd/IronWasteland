@@ -137,8 +137,15 @@ namespace IronWasteland.Core
                 return;
             }
 
-            TankBrain found = FindAnyObjectByType<TankBrain>();
-            if (found != null) target = found.transform;
+            TankBrain[] tanks = FindObjectsByType<TankBrain>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < tanks.Length; i++)
+            {
+                if (tanks[i] != null && tanks[i].IsPlayerTank)
+                {
+                    target = tanks[i].transform;
+                    return;
+                }
+            }
         }
 
         private void OnDrawGizmosSelected()

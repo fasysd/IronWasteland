@@ -319,7 +319,12 @@ namespace IronWasteland.UI
                 return playerObj != null ? playerObj.GetComponent<TankBrain>() : null;
             }
 
-            return FindAnyObjectByType<TankBrain>();
+            TankBrain[] tanks = FindObjectsByType<TankBrain>(FindObjectsInactive.Exclude);
+            for (int i = 0; i < tanks.Length; i++)
+            {
+                if (tanks[i] != null && tanks[i].IsPlayerTank) return tanks[i];
+            }
+            return null;
         }
 
         /// <summary>Tank da chet: xam het cac o ky nang va bo nhan phim (tranh hien "LMB/J/K/L" nhu con dung duoc).</summary>

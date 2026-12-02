@@ -48,7 +48,7 @@ namespace IronWasteland.Enemies
         {
             get
             {
-                if (m_Target != null && m_Target.IsAlive) return m_Target;
+                if (m_Target != null && m_Target.IsTargetableByEnemy) return m_Target;
 
                 m_Target = FindPlayerTank();
                 return m_Target;
@@ -254,7 +254,7 @@ namespace IronWasteland.Enemies
             for (int i = 0; i < tanks.Length; i++)
             {
                 TankBrain candidate = tanks[i];
-                if (candidate == null || !candidate.IsAlive) continue;
+                if (candidate == null || !candidate.IsTargetableByEnemy) continue;
 
                 Vector2 candidatePosition = candidate.transform.position;
                 float sqrDistance = (candidatePosition - selfPosition).sqrMagnitude;

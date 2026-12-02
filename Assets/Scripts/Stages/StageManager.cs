@@ -386,7 +386,7 @@ namespace IronWasteland.Stages
             TankBrain[] tanks = FindObjectsByType<TankBrain>(FindObjectsInactive.Include);
             for (int i = 0; i < tanks.Length; i++)
             {
-                if (tanks[i] != null) m_Players.Add(tanks[i]);
+                if (tanks[i] != null && tanks[i].IsPlayerTank) m_Players.Add(tanks[i]);
             }
         }
 

@@ -159,7 +159,7 @@ namespace IronWasteland.Tests
                 var group = ((IEnumerable)wave.GetType().GetField("Spawns").GetValue(wave)).Cast<object>().First();
                 var enemyPrefab = group.GetType().GetField("Enemy").GetValue(group);
                 var enemy = (Component)Call(spawner, "Spawn", enemyPrefab,
-                    (Vector2)escort.transform.position + Vector2.up * 2f, .01f);
+                    (Vector2)escort.transform.position + Vector2.up * 1.5f, 1f);
                 float health = Property<float>(escort, "Health01");
                 until = Time.time + 3f;
                 while (Property<float>(escort, "Health01") >= health && Time.time < until) yield return null;

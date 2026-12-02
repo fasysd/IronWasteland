@@ -142,6 +142,10 @@ namespace IronWasteland.Tanks
 
         public EquipmentBrain Accessory => m_EquippedAccessory;
         public bool IsAlive => currentHealth > 0f;
+        /// <summary>True với xe tank của người chơi; false với đơn vị đồng minh không phải người chơi (vd: EscortVehicle).</summary>
+        public virtual bool IsPlayerTank => true;
+        /// <summary>True khi quái có thể chọn và tấn công mục tiêu này.</summary>
+        public virtual bool IsTargetableByEnemy => IsAlive;
         public bool IsCrowdControlImmune { get; set; }
 
         /// <summary>
@@ -304,6 +308,12 @@ namespace IronWasteland.Tanks
                 m_SkillLockTimers[i] = 0f;
             }
             m_ExternalLockedMask = 0;
+        }
+
+        protected void SetBaseStats(TankStats stats)
+        {
+            baseStats = stats != null ? stats.Clone() : new TankStats();
+            RecalculateStats();
         }
 
         protected virtual void RecalculateStats()
@@ -1254,7 +1264,7 @@ namespace IronWasteland.Tanks
 
         #region Lifecycle & Physics
 
-        private void Awake()
+        protected virtual void Awake()
         {
             m_Body = GetComponent<Rigidbody2D>();
             if (m_Body == null) m_Body = GetComponentInChildren<Rigidbody2D>();
@@ -1277,7 +1287,7 @@ namespace IronWasteland.Tanks
             if (currentEnergy <= 0f) currentEnergy = m_FinalStats.MaxEnergy;
         }
 
-        private void Update()
+        protected virtual void Update()
         {
             // Proxy trên client: host đã tick hồi chiêu/hiệu ứng, không tick trùng ở đây.
             if (!IsServerSimulated) return;
@@ -1290,7 +1300,7 @@ namespace IronWasteland.Tanks
             if (HasGameplayAuthority) m_EquippedAccessory?.OnBrainTick(dt);
         }
 
-        private void FixedUpdate()
+        protected virtual void FixedUpdate()
         {
             // Proxy trên client: vị trí do NetworkTransform đồng bộ, không tự chạy vật lý/visual.
             if (!IsLocallyControlled) return;
