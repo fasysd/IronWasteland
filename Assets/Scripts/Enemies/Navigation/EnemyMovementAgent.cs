@@ -45,7 +45,6 @@ namespace IronWasteland.Enemies.Navigation
         [Tooltip("Tốc độ xoay (độ/giây). Giá trị <= 0 sẽ xoay tức thời.")]
         [SerializeField] private float rotationSpeed = 720f;
 
-        [Header("Movement")]
         [SerializeField] private float moveSpeed = 2f;
 
         private readonly List<Vector2> m_Path = new List<Vector2>();
@@ -156,18 +155,6 @@ namespace IronWasteland.Enemies.Navigation
                 body.linearVelocity = Vector2.zero;
             }
             model?.SetMoveSpeed(0f);
-        }
-
-        public void Teleport(Vector2 destination)
-        {
-            Stop();
-            transform.position = new Vector3(destination.x, destination.y, transform.position.z);
-            if (body != null)
-            {
-                body.position = destination;
-                body.linearVelocity = Vector2.zero;
-            }
-            PathfindingGrid2D.Instance?.UpdateEnemyPosition(ref m_CurrentGridCoord, destination);
         }
 
         private void Awake()

@@ -87,65 +87,31 @@ namespace IronWasteland.Enemies.Normal
             ClearSlowDebuffs();
         }
 
-        protected override void OnBrainTick(float deltaTime)
+        protected override bool OnTickTimers(float deltaTime)
         {
-            // Khi đang thi triển hoặc đã nổ: dừng toàn bộ di chuyển và không tìm đường nữa
-            if (isCastingSkill || hasDetonated)
-            {
-                movementAgent?.Stop();
-                return;
-            }
-
             // Kiểm tra thời gian tồn tại từ khi xuất hiện: khi tồn tại quá lâu sẽ tự chết và kích hoạt kỹ năng tự nổ
-            if (lifespan > 0f)
+            if (!isCastingSkill && !hasDetonated && lifespan > 0f)
             {
                 currentLifespanTimer += deltaTime;
                 if (currentLifespanTimer >= lifespan)
                 {
                     movementAgent?.Stop();
                     Die();
-                    return;
+                    return false;
                 }
             }
 
+            return true;
+        }
 
-            repathTimer -= deltaTime;
-            if (movementAgent != null && Stats != null)
-            {
-                movementAgent.SetSpeed(Stats.MoveSpeed / 100f);
-            }
+        protected override bool CanMoveAndTrack()
+        {
+            return !isCastingSkill && !hasDetonated;
+        }
 
-            currentTarget = ScanAndValidateTarget();
-
-            Vector2 currentPos = transform.position;
-            float distToHome = Vector2.Distance(currentPos, anchorPointD);
-
-            if (currentTarget != null)
-            {
-                float distToTarget = Vector2.Distance(currentPos, currentTarget.position);
-
-                // Khi mục tiêu ở trong phạm vi A: dừng lại ngay lập tức và thi triển kỹ năng
-                if (distToTarget <= radiusA)
-                {
-                    movementAgent?.Stop();
-                    StartDetonation();
-                    return;
-                }
-
-                // Nếu chưa vào tầm A: chạy logic bám đuổi thông thường
-                HandleTargetTracking(currentPos, currentTarget.position);
-
-                // Nếu sau khi di chuyển đã vào trong tầm A: kích hoạt thi triển ngay
-                if (distToTarget <= radiusA)
-                {
-                    movementAgent?.Stop();
-                    StartDetonation();
-                }
-            }
-            else
-            {
-                HandleReturnHomeLogic(currentPos, distToHome, deltaTime);
-            }
+        protected override void OnStandStillWithTarget(Transform target, float deltaTime)
+        {
+            StartDetonation();
         }
 
         /// <summary>

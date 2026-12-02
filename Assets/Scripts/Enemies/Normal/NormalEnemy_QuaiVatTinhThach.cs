@@ -46,55 +46,21 @@ namespace IronWasteland.Enemies.Normal
             }
         }
 
-        protected override void OnBrainTick(float deltaTime)
+        protected override bool OnTickTimers(float deltaTime)
         {
             if (attackCooldownTimer > 0f)
             {
                 attackCooldownTimer = Mathf.Max(0f, attackCooldownTimer - deltaTime);
             }
+            return true;
+        }
 
-            repathTimer -= deltaTime;
-            if (movementAgent != null && Stats != null)
+        protected override void OnStandStillWithTarget(Transform target, float deltaTime)
+        {
+            if (attackCooldownTimer <= 0f)
             {
-                movementAgent.SetSpeed(Stats.MoveSpeed / 100f);
-            }
-
-            currentTarget = ScanAndValidateTarget();
-
-            Vector2 currentPos = transform.position;
-            float distToHome = Vector2.Distance(currentPos, anchorPointD);
-
-            if (currentTarget != null)
-            {
-                float distToTarget = Vector2.Distance(currentPos, currentTarget.position);
-
-                // Khi mục tiêu nằm trong tầm bắn A hoặc đang ở trạng thái dừng bắn trong B
-                if (distToTarget <= radiusA || currentState == NormalEnemyState.StandStillInB)
-                {
-                    movementAgent?.Stop();
-
-                    if (attackCooldownTimer <= 0f)
-                    {
-                        RotateTowards(currentTarget.position);
-                        FireVolley();
-                    }
-                    return;
-                }
-
-                // Nếu mục tiêu ngoài tầm, tiếp tục tìm đường tiếp cận
-                HandleTargetTracking(currentPos, currentTarget.position);
-
-                // Nếu vừa vào tầm A thì bắn ngay nếu sẵn sàng
-                if (distToTarget <= radiusA && attackCooldownTimer <= 0f)
-                {
-                    movementAgent?.Stop();
-                    RotateTowards(currentTarget.position);
-                    FireVolley();
-                }
-            }
-            else
-            {
-                HandleReturnHomeLogic(currentPos, distToHome, deltaTime);
+                RotateTowards(target.position);
+                FireVolley();
             }
         }
 
@@ -152,18 +118,6 @@ namespace IronWasteland.Enemies.Normal
             }
 
             attackCooldownTimer = attackCooldown;
-        }
-
-        public void RotateTowards(Vector2 targetPosition)
-        {
-            Vector2 dir = targetPosition - (Vector2)transform.position;
-            if (dir.sqrMagnitude > 0.0001f)
-            {
-                float offset = movementAgent != null ? movementAgent.RotationOffset : -90f;
-                float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + offset;
-                Transform targetTransform = Model != null ? Model.transform : transform;
-                targetTransform.rotation = Quaternion.Euler(0f, 0f, angle);
-            }
         }
 
         private void OnHomingProjectileHit(EnemyProjectileBase sender, Component target)

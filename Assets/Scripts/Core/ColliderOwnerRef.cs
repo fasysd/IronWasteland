@@ -121,6 +121,7 @@ namespace IronWasteland
                 return;
 
             triggerColliders.Add(other);
+            Debug.Log(other.name);
 
             TriggerEnter?.Invoke(other);
 
@@ -146,6 +147,7 @@ namespace IronWasteland
                 return;
 
             triggerColliders.Remove(other);
+            Debug.Log(other.name + " re");
 
             TriggerExit?.Invoke(other);
         }

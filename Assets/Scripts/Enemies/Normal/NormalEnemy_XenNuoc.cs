@@ -161,65 +161,25 @@ namespace IronWasteland.Enemies.Normal
             }
         }
 
-        protected override void OnBrainTick(float deltaTime)
+        protected override bool OnTickTimers(float deltaTime)
         {
             if (currentCooldownTimer > 0f)
             {
                 currentCooldownTimer = Mathf.Max(0f, currentCooldownTimer - deltaTime);
             }
+            return true;
+        }
 
-            // Nếu đang trong pha lao hoặc đang lùi: dừng logic di chuyển tìm đường thông thường
-            if (isCharging || isRecoiling)
+        protected override bool CanMoveAndTrack()
+        {
+            return !isCharging && !isRecoiling;
+        }
+
+        protected override void OnStandStillWithTarget(Transform target, float deltaTime)
+        {
+            if (currentCooldownTimer <= 0f)
             {
-                movementAgent?.Stop();
-                return;
-            }
-
-            repathTimer -= deltaTime;
-            if (movementAgent != null && Stats != null)
-            {
-                movementAgent.SetSpeed(Stats.MoveSpeed / 100f);
-            }
-
-            // 1. Quét tìm và kiểm tra mục tiêu
-            currentTarget = ScanAndValidateTarget();
-
-            Vector2 currentPos = transform.position;
-            float distToHome = Vector2.Distance(currentPos, anchorPointD);
-
-            if (currentTarget != null)
-            {
-                float distToTarget = Vector2.Distance(currentPos, currentTarget.position);
-
-                // Khi mục tiêu nằm trong tầm A:
-                if (distToTarget <= radiusA)
-                {
-                    movementAgent?.Stop();
-
-                    // Nếu hết hồi chiêu: bắt đầu phóng người lao vào mục tiêu
-                    if (currentCooldownTimer <= 0f)
-                    {
-                        StartCharge(currentTarget.position);
-                        return;
-                    }
-
-                    // Nếu đang trong hồi chiêu: đứng quan sát
-                    return;
-                }
-
-                // Khi mục tiêu nằm ngoài tầm A: tiếp tục tìm đường tiếp cận
-                HandleTargetTracking(currentPos, currentTarget.position);
-
-                // Nếu vừa di chuyển vào tầm A và hết hồi chiêu -> lao ngay
-                if (distToTarget <= radiusA && currentCooldownTimer <= 0f)
-                {
-                    movementAgent?.Stop();
-                    StartCharge(currentTarget.position);
-                }
-            }
-            else
-            {
-                HandleReturnHomeLogic(currentPos, distToHome, deltaTime);
+                StartCharge(target.position);
             }
         }
 

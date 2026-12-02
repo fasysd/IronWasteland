@@ -1,60 +1,27 @@
-using System;
-using System.Collections.Generic;
 using IronWasteland.Enemies.Navigation;
-using IronWasteland.Tanks;
 using UnityEngine;
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
 
 namespace IronWasteland.Enemies.Normal
 {
     public enum NormalEnemyState
     {
-        IdleAtHome,        // Đang ở tâm D, không có mục tiêu
-        WaitingToReturn,   // Không có mục tiêu, đang rời xa D, chờ đủ X giây
-        ReturningHome,     // Không có mục tiêu, quá X giây, đang tìm đường đi bộ về D
-        TeleportingHome,   // Không có mục tiêu, quá Y giây, dịch chuyển tức thì về D
+        Idle,              // Không có mục tiêu
         Chasing,           // Đang bám đuổi để mục tiêu nằm trong bán kính A
         StandStillInB      // Mục tiêu nằm trong B nhưng không tìm thấy đường vào A (hoặc đã nằm trong A)
     }
 
     /// <summary>
-    /// Lớp cơ sở cho các Normal Enemy có logic di chuyển và tìm đường A* theo bán kính A, B, C, D, X, Y.
+    /// Lớp cơ sở cho các Normal Enemy có logic di chuyển và tìm đường A* theo bán kính A và B.
     /// </summary>
     [RequireComponent(typeof(EnemyMovementAgent))]
     public abstract class NormalEnemy_BaseChaser : NormalEnemyBrain
     {
-        [Header("Territory Settings (Điểm D và Vùng C)")]
-        [Tooltip("Điểm cố định D trên World Space (tâm vùng lãnh thổ).")]
-        [ContextMenuItem("Lấy tọa độ hiện tại làm điểm D", nameof(SetCurrentPositionAsAnchorD))]
-        [SerializeField] protected Vector2 anchorPointD;
-
-        [Tooltip("Nếu bật, tự động lấy tọa độ vị trí Transform khi Awake làm điểm D. Nếu tắt, sử dụng chính xác tọa độ anchorPointD cấu hình trong Inspector.")]
-        [SerializeField] protected bool autoSetAnchorDFromSpawnPosition = false;
-
-        [Tooltip("Bán kính C quanh điểm cố định D. Mục tiêu hoặc đường đi vượt quá vùng này sẽ coi như không phát hiện.")]
-        [SerializeField, Min(0.5f)] protected float radiusC = 10f;
-
         [Header("Engagement Ranges (Bán kính A và B)")]
         [Tooltip("Bán kính A: Phạm vi tiếp cận mong muốn (khi mục tiêu vào tầm A thì dừng lại).")]
         [SerializeField, Min(0.1f)] protected float radiusA = 2f;
 
         [Tooltip("Bán kính B (B >= A): Khi mục tiêu vượt ra ngoài B thì tìm đường để đưa mục tiêu vào trong tầm A.")]
         [SerializeField, Min(0.1f)] protected float radiusB = 5f;
-
-        [Header("Return Home Settings (Thời gian X, Y và khoảng cách)")]
-        [Tooltip("Thời gian X (giây): Khi không có mục tiêu và rời xa điểm D quá X giây thì bắt đầu tìm đường đi bộ về.")]
-        [SerializeField, Min(0f)] protected float returnHomeDelayX = 3f;
-
-        [Tooltip("Thời gian Y (giây, Y >= X): Rời xa điểm D quá Y giây thì dịch chuyển tức thì về D.")]
-        [SerializeField, Min(0f)] protected float teleportHomeDelayY = 8f;
-
-        [Tooltip("Khoảng cách được coi là đã về đến điểm D.")]
-        [SerializeField, Min(0.05f)] protected float homeArrivalTolerance = 0.35f;
-
-        [Tooltip("Khoảng cách dừng trước điểm D khi tìm đường về.")]
-        [SerializeField, Min(0.05f)] protected float homeStopDistance = 0.2f;
 
         [Header("Layers")]
         [SerializeField] protected LayerMask terrainLayer;
@@ -72,33 +39,16 @@ namespace IronWasteland.Enemies.Normal
         [SerializeField, Min(0.05f)] protected float agentPathRadius = 0.3f;
 
         [Header("Debug & Runtime State")]
-        [SerializeField, ReadOnly] protected NormalEnemyState currentState = NormalEnemyState.IdleAtHome;
-        [SerializeField, ReadOnly] protected float awayFromHomeTimer = 0f;
+        [SerializeField, ReadOnly] protected NormalEnemyState currentState = NormalEnemyState.Idle;
         [SerializeField, ReadOnly] protected Transform currentTarget;
 
         protected EnemyMovementAgent movementAgent;
         protected float repathTimer;
 
-        public Vector2 AnchorPointD { get => anchorPointD; set => anchorPointD = value; }
         public float RadiusA => radiusA;
         public float RadiusB => radiusB;
-        public float RadiusC => radiusC;
         public NormalEnemyState CurrentState => currentState;
         public Transform CurrentTarget => currentTarget;
-
-        [ContextMenu("Lấy tọa độ hiện tại làm điểm D")]
-        [ContextMenu("Set Current Position As Anchor D")]
-        public void SetCurrentPositionAsAnchorD()
-        {
-#if UNITY_EDITOR
-            Undo.RecordObject(this, "Set Anchor Point D to Current Position");
-#endif
-            anchorPointD = transform.position;
-#if UNITY_EDITOR
-            EditorUtility.SetDirty(this);
-            Debug.Log($"[{name}] Đã cập nhật điểm D thành tọa độ hiện tại: {anchorPointD}", this);
-#endif
-        }
 
         public override void Initialize(EnemyStats overrideStats = null)
         {
@@ -122,12 +72,6 @@ namespace IronWasteland.Enemies.Normal
             if (terrainLayer.value == 0) terrainLayer = LayerMask.GetMask("Terrain");
             if (enemyLayer.value == 0) enemyLayer = LayerMask.GetMask("Enemy");
             if (tankLayer.value == 0) tankLayer = LayerMask.GetMask("Tank");
-
-            // Tự động lấy vị trí xuất phát làm tâm D nếu được bật
-            if (autoSetAnchorDFromSpawnPosition)
-            {
-                anchorPointD = transform.position;
-            }
 
             if (movementAgent == null) movementAgent = GetComponent<EnemyMovementAgent>();
             if (movementAgent == null) movementAgent = gameObject.AddComponent<EnemyMovementAgent>();
@@ -164,8 +108,21 @@ namespace IronWasteland.Enemies.Normal
             repathTimer = 0f;
         }
 
-        protected override void OnBrainTick(float deltaTime)
+        protected sealed override void OnBrainTick(float deltaTime)
         {
+            // 1. Cập nhật timer riêng của lớp con; dừng tick nếu đã tự hủy (vd: hết lifespan)
+            if (!OnTickTimers(deltaTime))
+            {
+                return;
+            }
+
+            // 2. Kiểm tra điều kiện được phép di chuyển & tìm đường
+            if (!CanMoveAndTrack())
+            {
+                movementAgent?.Stop();
+                return;
+            }
+
             if (movementAgent != null && Stats != null)
             {
                 movementAgent.SetSpeed(Stats.MoveSpeed / 100f);
@@ -173,29 +130,59 @@ namespace IronWasteland.Enemies.Normal
 
             repathTimer -= deltaTime;
 
-            // 1. Quét tìm và kiểm tra tính hợp lệ của mục tiêu
+            // 3. Quét tìm mục tiêu
             currentTarget = ScanAndValidateTarget();
-
-            Vector2 currentPos = transform.position;
-            float distToHome = Vector2.Distance(currentPos, anchorPointD);
-
-            // 2. Phân nhánh xử lý theo việc có mục tiêu hay không
-            if (currentTarget != null)
+            if (currentTarget == null)
             {
-                HandleTargetTracking(currentPos, currentTarget.position);
+                currentState = NormalEnemyState.Idle;
+                movementAgent?.Stop();
+                return;
             }
-            else
+
+            // 4. Bám đuổi hoặc giữ trạng thái đứng yên trong tầm (A, B]
+            HandleTargetTracking(transform.position, currentTarget.position);
+
+            // 5. Khi đang đứng yên áp sát mục tiêu -> thực thi logic skill của lớp con
+            if (currentState == NormalEnemyState.StandStillInB && currentTarget != null)
             {
-                HandleReturnHomeLogic(currentPos, distToHome, deltaTime);
+                OnStandStillWithTarget(currentTarget, deltaTime);
             }
         }
 
-        protected virtual void HandleTargetTracking(Vector2 currentPos, Vector2 targetPos)
+        /// <summary>
+        /// Cập nhật các bộ đếm thời gian riêng của lớp con (cooldown, lifespan...).
+        /// Trả về false để kết thúc ngay nhịp tick hiện tại (vd: khi quái tự chết).
+        /// </summary>
+        protected virtual bool OnTickTimers(float deltaTime) => true;
+
+        /// <summary>
+        /// Cho biết quái có được phép tìm đường và di chuyển ở nhịp hiện tại hay không.
+        /// Trả về false khi đang thi triển kỹ năng, đang lao, đang giật lùi hoặc cần đứng yên chờ hồi chiêu.
+        /// </summary>
+        protected virtual bool CanMoveAndTrack() => true;
+
+        /// <summary>
+        /// Được gọi mỗi nhịp khi quái có mục tiêu và đang đứng yên ở trạng thái StandStillInB.
+        /// </summary>
+        protected virtual void OnStandStillWithTarget(Transform target, float deltaTime) { }
+
+        public void RotateTowards(Vector2 targetPosition)
+        {
+            Vector2 dir = targetPosition - (Vector2)transform.position;
+            if (dir.sqrMagnitude > 0.0001f)
+            {
+                float offset = movementAgent != null ? movementAgent.RotationOffset : -90f;
+                float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + offset;
+                Transform targetTransform = Model != null ? Model.transform : transform;
+                targetTransform.rotation = Quaternion.Euler(0f, 0f, angle);
+            }
+        }
+
+        private void HandleTargetTracking(Vector2 currentPos, Vector2 targetPos)
         {
             if (movementAgent == null) movementAgent = GetComponent<EnemyMovementAgent>();
-            awayFromHomeTimer = 0f;
             float distToTarget = Vector2.Distance(currentPos, targetPos);
-
+            
             // 1. Khi mục tiêu đã ở trong phạm vi A: dừng lại và chuyển sang trạng thái đứng yên trong B
             if (distToTarget <= radiusA)
             {
@@ -230,8 +217,6 @@ namespace IronWasteland.Enemies.Normal
                         currentPos,
                         targetPos,
                         radiusA,
-                        anchorPointD,
-                        radiusC,
                         agentRadius: agentPathRadius,
                         penaltyMultiplier: enemyAvoidancePenalty
                     ) : null;
@@ -243,8 +228,7 @@ namespace IronWasteland.Enemies.Normal
                     }
                     else
                     {
-                        // Không tìm thấy đường đi hoàn toàn trong C -> Coi như mất dấu mục tiêu
-                        currentTarget = null;
+                        currentState = NormalEnemyState.Idle;
                         movementAgent?.Stop();
                     }
                 }
@@ -253,7 +237,7 @@ namespace IronWasteland.Enemies.Normal
 
             // 4. Trường hợp mục tiêu nằm trong khoảng (A, B]:
             // Chỉ xảy ra khi đối tượng đang trong quá trình đuổi theo (Chasing) để vào A (chưa dừng lại thành StandStillInB),
-            // hoặc khi đối tượng mới phát hiện mục tiêu ban đầu từ trạng thái chưa dừng (vd: từ Idle/Return).
+            // hoặc khi đối tượng mới phát hiện mục tiêu ban đầu từ trạng thái chưa dừng (vd: từ Idle).
             if (repathTimer <= 0f)
             {
                 repathTimer = repathInterval;
@@ -261,8 +245,6 @@ namespace IronWasteland.Enemies.Normal
                     currentPos,
                     targetPos,
                     radiusA,
-                    anchorPointD,
-                    radiusC,
                     agentRadius: agentPathRadius,
                     penaltyMultiplier: enemyAvoidancePenalty
                 ) : null;
@@ -281,71 +263,12 @@ namespace IronWasteland.Enemies.Normal
             }
         }
 
-        protected virtual void HandleReturnHomeLogic(Vector2 currentPos, float distToHome, float deltaTime)
-        {
-            if (distToHome <= homeArrivalTolerance)
-            {
-                currentState = NormalEnemyState.IdleAtHome;
-                awayFromHomeTimer = 0f;
-                movementAgent.Stop();
-                return;
-            }
-
-            awayFromHomeTimer += deltaTime;
-
-            // Đã quá Y giây -> Dịch chuyển tức thời về D
-            if (awayFromHomeTimer >= teleportHomeDelayY)
-            {
-                currentState = NormalEnemyState.TeleportingHome;
-                movementAgent.Teleport(anchorPointD);
-                awayFromHomeTimer = 0f;
-                return;
-            }
-
-            // Đã quá X giây -> Tìm đường đi bộ quay về D
-            if (awayFromHomeTimer >= returnHomeDelayX)
-            {
-                currentState = NormalEnemyState.ReturningHome;
-
-                // Chỉ tính toán lại đường đi khi chưa di chuyển hoặc hết thời gian repath
-                if (!movementAgent.IsMoving || repathTimer <= 0f)
-                {
-                    repathTimer = repathInterval;
-                    var path = PathfindingGrid2D.Instance != null ? PathfindingGrid2D.Instance.FindPathToPoint(
-                        currentPos,
-                        anchorPointD,
-                        anchorPointD,
-                        radiusC,
-                        stopDistance: homeStopDistance,
-                        agentRadius: agentPathRadius,
-                        penaltyMultiplier: enemyAvoidancePenalty
-                    ) : null;
-
-                    if (path != null && path.Count > 0)
-                    {
-                        movementAgent.SetPath(path);
-                    }
-                    else if (!movementAgent.IsMoving)
-                    {
-                        // Fallback đi thẳng nếu không có vật cản địa hình
-                        movementAgent.SetPath(new List<Vector2> { currentPos, anchorPointD });
-                    }
-                }
-                return;
-            }
-
-            // Chưa quá X giây -> Đứng yên chờ
-            currentState = NormalEnemyState.WaitingToReturn;
-            movementAgent.Stop();
-        }
-
         /// <summary>
-        /// Tìm mục tiêu thuộc layer "Tank", có ColliderOwnerRef và Owner là TankBrain (hoặc subclass),
-        /// bảo đảm nằm trong đường tròn (D, C).
+        /// Tìm mục tiêu gần nhất thuộc layer "Tank" (TankBrain hoặc The2FaceLightPoint còn sống).
         /// </summary>
         protected virtual Transform ScanAndValidateTarget()
         {
-            return EnemyTargetUtility.ScanNearestTarget(transform.position, anchorPointD, radiusC, tankLayer.value);
+            return EnemyTargetUtility.ScanNearestTarget(transform.position, tankLayer.value);
         }
 
         protected override void OnDeath()
@@ -362,20 +285,10 @@ namespace IronWasteland.Enemies.Normal
             base.OnValidate();
 
             radiusB = Mathf.Max(radiusA, radiusB);
-            teleportHomeDelayY = Mathf.Max(returnHomeDelayX, teleportHomeDelayY);
         }
 
         protected virtual void OnDrawGizmosSelected()
         {
-            // Vùng lãnh thổ C quanh D (màu xanh Cyan)
-            Gizmos.color = Color.cyan;
-            Vector2 center = Application.isPlaying ? anchorPointD : (anchorPointD != Vector2.zero ? anchorPointD : (Vector2)transform.position);
-            Gizmos.DrawWireSphere(center, radiusC);
-
-            // Điểm cố định D
-            Gizmos.color = Color.red;
-            Gizmos.DrawWireSphere(center, 0.3f);
-
             // Bán kính A và B quanh vị trí quái vật hiện tại
             Vector2 currentPos = transform.position;
             Gizmos.color = Color.green;
@@ -386,4 +299,3 @@ namespace IronWasteland.Enemies.Normal
         }
     }
 }
-

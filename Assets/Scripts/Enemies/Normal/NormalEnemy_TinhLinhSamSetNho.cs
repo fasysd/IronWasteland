@@ -60,12 +60,6 @@ namespace IronWasteland.Enemies.Normal
 
 
 
-        [Tooltip("Khoảng cách tối đa để bắt đầu tấn công mục tiêu đầu tiên (m). Mặc định theo bán kính A.")]
-
-        [SerializeField, Min(0.5f)] private float attackRange = 5.0f;
-
-
-
         [Tooltip("Thời gian hồi kỹ năng giữa các lần giật sét (giây).")]
 
         [SerializeField, Min(1f)] private float skillCooldown = 2.0f;
@@ -139,8 +133,6 @@ namespace IronWasteland.Enemies.Normal
         public LightningBeam_TinhLinhSamSetNho BeamTemplate { get => beamTemplate; set => beamTemplate = value; }
 
         public LightningChainScanner_TinhLinhSamSetNho ScannerTemplate { get => scannerTemplate; set => scannerTemplate = value; }
-
-        public float AttackRange { get => attackRange; set => attackRange = value; }
 
         public float SkillCooldown { get => skillCooldown; set => skillCooldown = value; }
 
@@ -218,52 +210,26 @@ namespace IronWasteland.Enemies.Normal
 
 
 
-        protected override void OnBrainTick(float deltaTime)
-
+        protected override bool OnTickTimers(float deltaTime)
         {
-
-            base.OnBrainTick(deltaTime);
-
-
-
             if (currentCooldownTimer > 0f)
-
             {
-
                 currentCooldownTimer = Mathf.Max(0f, currentCooldownTimer - deltaTime);
-
             }
-
-
-
-            // Kiểm tra điều kiện thi triển kỹ năng khi hết hồi chiêu và có mục tiêu trong tầm
-
-            if (!isCasting && currentCooldownTimer <= 0f && CanCastSkillAtCurrentTarget())
-
-            {
-
-                StartCastSkill();
-
-            }
-
+            return true;
         }
 
-
-
-        private bool CanCastSkillAtCurrentTarget()
-
+        protected override bool CanMoveAndTrack()
         {
+            return !isCasting;
+        }
 
-            if (currentTarget == null) return false;
-
-
-
-            float dist = Vector2.Distance(transform.position, currentTarget.position);
-
-            // Có thể tấn công nếu mục tiêu nằm trong tầm attackRange (hoặc bán kính radiusA)
-
-            return dist <= Mathf.Max(attackRange, radiusA);
-
+        protected override void OnStandStillWithTarget(Transform target, float deltaTime)
+        {
+            if (!isCasting && currentCooldownTimer <= 0f)
+            {
+                StartCastSkill();
+            }
         }
 
 
@@ -776,16 +742,6 @@ namespace IronWasteland.Enemies.Normal
         {
 
             base.OnDrawGizmosSelected();
-
-
-
-            // Hiển thị tầm tấn công ban đầu (màu xanh Cyan)
-
-            Gizmos.color = new Color(0f, 0.9f, 1f, 0.4f);
-
-            Gizmos.DrawWireSphere(transform.position, attackRange);
-
-
 
             // Hiển thị bán kính nhảy sét tối đa giữa các mục tiêu (màu tím nhạt)
 

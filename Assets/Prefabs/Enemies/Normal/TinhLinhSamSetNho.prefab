@@ -66,7 +66,7 @@ MonoBehaviour:
   autoSetAnchorDFromSpawnPosition: 1
   radiusC: 60
   radiusA: 4
-  radiusB: 6
+  radiusB: 5
   returnHomeDelayX: 3
   teleportHomeDelayY: 8
   homeArrivalTolerance: 0.35

@@ -11,10 +11,18 @@ namespace IronWasteland.Enemies
     /// </summary>
     public static class EnemyTargetUtility
     {
+        public static Transform ScanNearestTarget(Vector2 currentPos, int layerMask)
+        {
+            return ScanNearestTarget(currentPos, currentPos, float.PositiveInfinity, layerMask);
+        }
+
         public static Transform ScanNearestTarget(Vector2 currentPos, Vector2 anchorPointD, float radiusC, int layerMask)
         {
             int mask = layerMask != 0 ? layerMask : LayerMask.GetMask("Tank");
-            Collider2D[] hits = Physics2D.OverlapCircleAll(anchorPointD, radiusC, mask);
+            bool hasRadiusLimit = !float.IsPositiveInfinity(radiusC) && radiusC > 0f;
+            Collider2D[] hits = hasRadiusLimit
+                ? Physics2D.OverlapCircleAll(anchorPointD, radiusC, mask)
+                : Physics2D.OverlapCircleAll(currentPos, 10000f, mask);
             if (hits == null || hits.Length == 0) return null;
 
             Transform bestTarget = null;
@@ -29,9 +37,12 @@ namespace IronWasteland.Enemies
                     continue;
 
                 Vector2 targetPos = targetTransform.position;
-                Vector2 closestPoint = hit.bounds.ClosestPoint(anchorPointD);
-                if (Vector2.Distance(targetPos, anchorPointD) > radiusC && Vector2.Distance(closestPoint, anchorPointD) > radiusC)
-                    continue;
+                if (hasRadiusLimit)
+                {
+                    Vector2 closestPoint = hit.bounds.ClosestPoint(anchorPointD);
+                    if (Vector2.Distance(targetPos, anchorPointD) > radiusC && Vector2.Distance(closestPoint, anchorPointD) > radiusC)
+                        continue;
+                }
 
                 float dist = Vector2.Distance(currentPos, targetPos);
                 if (dist < closestDistance)
@@ -50,27 +61,11 @@ namespace IronWasteland.Enemies
             isAlive = false;
             if (hit == null) return false;
 
-            ColliderOwnerRef ownerRef = hit.GetComponent<ColliderOwnerRef>() ?? hit.GetComponentInParent<ColliderOwnerRef>();
+            ColliderOwnerRef ownerRef = hit.GetComponent<ColliderOwnerRef>();
             if (ownerRef != null)
             {
                 if (TryResolveFromObject(ownerRef.Owner, out targetTransform, out isAlive))
                     return true;
-            }
-
-            TankBrain tank = hit.GetComponentInParent<TankBrain>();
-            if (tank != null)
-            {
-                targetTransform = tank.transform;
-                isAlive = tank.IsAlive;
-                return true;
-            }
-
-            The2FaceLightPoint lightPoint = hit.GetComponentInParent<The2FaceLightPoint>();
-            if (lightPoint != null)
-            {
-                targetTransform = lightPoint.transform;
-                isAlive = lightPoint.IsAlive;
-                return true;
             }
 
             return false;
@@ -92,7 +87,7 @@ namespace IronWasteland.Enemies
             isAlive = false;
             if (targetTransform == null) return false;
 
-            TankBrain tank = targetTransform.GetComponent<TankBrain>() ?? targetTransform.GetComponentInParent<TankBrain>();
+            TankBrain tank = targetTransform.GetComponent<TankBrain>();
             if (tank != null)
             {
                 target = tank;
@@ -100,8 +95,7 @@ namespace IronWasteland.Enemies
                 return true;
             }
 
-            The2FaceLightPoint lightPoint = targetTransform.GetComponent<The2FaceLightPoint>()
-                ?? targetTransform.GetComponentInParent<The2FaceLightPoint>();
+            The2FaceLightPoint lightPoint = targetTransform.GetComponent<The2FaceLightPoint>();
             if (lightPoint != null)
             {
                 target = lightPoint;
@@ -122,19 +116,6 @@ namespace IronWasteland.Enemies
 
         public static bool TryDealDamage(
             EnemyBrain attacker,
-            Collider2D hit,
-            float damage,
-            Vector3 hitPos,
-            DamageSourceType sourceType = DamageSourceType.EnemyAttack)
-        {
-            if (hit == null || damage <= 0f) return false;
-            if (!TryResolveTarget(hit, out Transform targetTransform, out bool isAlive) || !isAlive) return false;
-
-            return TryDealDamage(attacker, targetTransform, damage, hitPos, sourceType);
-        }
-
-        public static bool TryDealDamage(
-            EnemyBrain attacker,
             Component target,
             float damage,
             Vector3 hitPos,
@@ -142,7 +123,7 @@ namespace IronWasteland.Enemies
         {
             if (target == null || damage <= 0f) return false;
 
-            TankBrain tank = target as TankBrain ?? target.GetComponent<TankBrain>() ?? target.GetComponentInParent<TankBrain>();
+            TankBrain tank = target as TankBrain ?? target.GetComponent<TankBrain>();
             if (tank != null && tank.IsAlive)
             {
                 DamageInfo info = new DamageInfo(attacker, tank, damage, 0f, hitPos, sourceType: sourceType);
@@ -151,8 +132,7 @@ namespace IronWasteland.Enemies
             }
 
             The2FaceLightPoint lightPoint = target as The2FaceLightPoint
-                ?? target.GetComponent<The2FaceLightPoint>()
-                ?? target.GetComponentInParent<The2FaceLightPoint>();
+                ?? target.GetComponent<The2FaceLightPoint>();
             if (lightPoint != null && lightPoint.IsAlive)
             {
                 lightPoint.ApplyDamage(damage);
@@ -184,7 +164,7 @@ namespace IronWasteland.Enemies
 
             if (owner is GameObject go)
             {
-                TankBrain tank = go.GetComponent<TankBrain>() ?? go.GetComponentInParent<TankBrain>();
+                TankBrain tank = go.GetComponent<TankBrain>();
                 if (tank != null)
                 {
                     targetTransform = tank.transform;
@@ -192,7 +172,7 @@ namespace IronWasteland.Enemies
                     return true;
                 }
 
-                The2FaceLightPoint point = go.GetComponent<The2FaceLightPoint>() ?? go.GetComponentInParent<The2FaceLightPoint>();
+                The2FaceLightPoint point = go.GetComponent<The2FaceLightPoint>();
                 if (point != null)
                 {
                     targetTransform = point.transform;
@@ -203,7 +183,7 @@ namespace IronWasteland.Enemies
 
             if (owner is Component comp)
             {
-                TankBrain tank = comp.GetComponent<TankBrain>() ?? comp.GetComponentInParent<TankBrain>();
+                TankBrain tank = comp.GetComponent<TankBrain>();
                 if (tank != null)
                 {
                     targetTransform = tank.transform;
@@ -211,7 +191,7 @@ namespace IronWasteland.Enemies
                     return true;
                 }
 
-                The2FaceLightPoint point = comp.GetComponent<The2FaceLightPoint>() ?? comp.GetComponentInParent<The2FaceLightPoint>();
+                The2FaceLightPoint point = comp.GetComponent<The2FaceLightPoint>();
                 if (point != null)
                 {
                     targetTransform = point.transform;

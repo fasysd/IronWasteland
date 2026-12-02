@@ -287,7 +287,7 @@ CircleCollider2D:
   m_CompositeOperation: 0
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
-  m_Radius: 2.5
+  m_Radius: 0.5
 --- !u!114 &6164576974939704003
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -416,7 +416,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &5754795644133279903
 Transform:
   m_ObjectHideFlags: 0
@@ -452,17 +452,10 @@ MonoBehaviour:
     Attack: 15
     Defense: 50
     MaxHealth: 260
-    MoveSpeed: 500
+    MoveSpeed: 200
   currentHealth: 0
-  anchorPointD: {x: 0, y: 0}
-  autoSetAnchorDFromSpawnPosition: 1
-  radiusC: 60
   radiusA: 2
-  radiusB: 5
-  returnHomeDelayX: 3
-  teleportHomeDelayY: 8
-  homeArrivalTolerance: 0.35
-  homeStopDistance: 0.2
+  radiusB: 2.5
   terrainLayer:
     serializedVersion: 2
     m_Bits: 256
@@ -477,11 +470,9 @@ MonoBehaviour:
   enemyAvoidancePenalty: 1.5
   agentPathRadius: 0.3
   currentState: 0
-  awayFromHomeTimer: 0
   currentTarget: {fileID: 0}
   skill: {fileID: 6164576974939704005}
   skillCooldown: 2
-  radiationTriggerRange: 2.5
   currentCooldownTimer: 0
   isCastingSkill: 0
 --- !u!50 &8430088118289894666
@@ -548,7 +539,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 586703927
+  GlobalObjectIdHash: 3844526281
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0

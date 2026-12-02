@@ -44,65 +44,25 @@ namespace IronWasteland.Enemies.Normal
             }
         }
 
-        protected override void OnBrainTick(float deltaTime)
+        protected override bool OnTickTimers(float deltaTime)
         {
             if (currentCooldownTimer > 0f)
             {
                 currentCooldownTimer = Mathf.Max(0f, currentCooldownTimer - deltaTime);
             }
+            return true;
+        }
 
+        protected override bool CanMoveAndTrack()
+        {
+            return !isCastingSkill;
+        }
 
-            // Nếu đang trong quá trình cast chiêu: dừng di chuyển và chờ hoàn tất
-            if (isCastingSkill)
+        protected override void OnStandStillWithTarget(Transform target, float deltaTime)
+        {
+            if (currentCooldownTimer <= 0f)
             {
-                movementAgent?.Stop();
-                return;
-            }
-
-            base.OnBrainTick(deltaTime);
-
-            if (movementAgent != null && Stats != null)
-            {
-                movementAgent.SetSpeed(Stats.MoveSpeed / 100f);
-            }
-
-            // Quét tìm mục tiêu
-            currentTarget = ScanAndValidateTarget();
-
-            Vector2 currentPos = transform.position;
-            float distToHome = Vector2.Distance(currentPos, anchorPointD);
-
-            if (currentTarget != null)
-            {
-                // Khi đang trong thời gian hồi chiêu:
-                // Đứng yên hoàn toàn (kể cả mục tiêu ra khỏi phạm vi B cũng không tìm đường)
-                if (currentCooldownTimer > 0f)
-                {
-                    movementAgent?.Stop();
-                    awayFromHomeTimer = 0f;
-                    return;
-                }
-
-                // Khi hết thời gian hồi chiêu:
-                // Nếu đang đứng yên trong B -> Xoay về mục tiêu và thi triển Skill
-                if (currentState == NormalEnemyState.StandStillInB)
-                {
-                    CastSkill();
-                    return;
-                }
-
-                // Nếu chưa đứng yên (mục tiêu ở ngoài B), tìm đường tiếp cận mục tiêu vào A
-                HandleTargetTracking(currentPos, currentTarget.position);
-
-                // Nếu sau khi bám đuổi đã vào tầm và chuyển sang đứng yên -> thi triển skill ngay
-                if (currentState == NormalEnemyState.StandStillInB && currentCooldownTimer <= 0f)
-                {
-                    CastSkill();
-                }
-            }
-            else
-            {
-                HandleReturnHomeLogic(currentPos, distToHome, deltaTime);
+                CastSkill();
             }
         }
 
@@ -119,18 +79,6 @@ namespace IronWasteland.Enemies.Normal
             }
 
             skill.Cast(OnSkillFinished);
-        }
-
-        public void RotateTowards(Vector2 targetPosition)
-        {
-            Vector2 dir = targetPosition - (Vector2)transform.position;
-            if (dir.sqrMagnitude > 0.0001f)
-            {
-                float offset = movementAgent != null ? movementAgent.RotationOffset : -90f;
-                float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + offset;
-                Transform targetTransform = Model != null ? Model.transform : transform;
-                targetTransform.rotation = Quaternion.Euler(0f, 0f, angle);
-            }
         }
 
         protected override void OnDeath()

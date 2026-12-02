@@ -25,9 +25,6 @@ namespace IronWasteland.Enemies.Normal
         [Tooltip("Chu kỳ gây sát thương mỗi nhịp (0.5s theo GDD).")]
         [SerializeField, Min(0.1f)] private float tickInterval = 0.5f;
 
-        [Tooltip("Bán kính trường bức xạ năng lượng (2.5m theo GDD).")]
-        [SerializeField, Min(0.5f)] private float auraRadius = 2.5f;
-
         [Header("Layers")]
         [SerializeField] private LayerMask tankLayer;
 
@@ -43,7 +40,6 @@ namespace IronWasteland.Enemies.Normal
 
         public float AuraDuration { get => auraDuration; set => auraDuration = value; }
         public float TickInterval { get => tickInterval; set => tickInterval = value; }
-        public float AuraRadius { get => auraRadius; set => auraRadius = value; }
         public bool IsExecuting => m_AuraCoroutine != null;
 
         private void Awake()
@@ -58,7 +54,6 @@ namespace IronWasteland.Enemies.Normal
             if (m_Collider != null)
             {
                 m_Collider.isTrigger = true;
-                m_Collider.radius = auraRadius;
             }
 
             if (tankLayer.value == 0)
@@ -93,11 +88,6 @@ namespace IronWasteland.Enemies.Normal
 
         private IEnumerator AuraRoutine(Action onCompleted)
         {
-            if (m_Collider != null)
-            {
-                m_Collider.radius = auraRadius;
-            }
-
             if (hitCheckDelay > 0f)
             {
                 yield return new WaitForSeconds(hitCheckDelay);
@@ -146,19 +136,6 @@ namespace IronWasteland.Enemies.Normal
                 }
             }
 
-            // Fallback quét bằng Physics2D OverlapCircle xung quanh tâm kỹ năng
-            if (targets.Count == 0)
-            {
-                Collider2D[] cols = Physics2D.OverlapCircleAll(transform.position, auraRadius, tankLayer);
-                for (int i = 0; i < cols.Length; i++)
-                {
-                    if (EnemyTargetUtility.TryResolveTargetComponent(cols[i], out Component target, out bool isAlive) && isAlive)
-                    {
-                        targets.Add(target);
-                    }
-                }
-            }
-
             if (targets.Count > 0)
             {
                 var result = new List<Component>(targets);
@@ -197,12 +174,7 @@ namespace IronWasteland.Enemies.Normal
         {
             auraDuration = Mathf.Max(0.5f, auraDuration);
             tickInterval = Mathf.Max(0.1f, tickInterval);
-            auraRadius = Mathf.Max(0.5f, auraRadius);
             hitCheckDelay = Mathf.Max(0f, hitCheckDelay);
-            if (m_Collider != null)
-            {
-                m_Collider.radius = auraRadius;
-            }
         }
     }
 }

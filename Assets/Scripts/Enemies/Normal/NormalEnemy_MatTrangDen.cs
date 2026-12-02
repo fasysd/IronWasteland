@@ -25,9 +25,6 @@ namespace IronWasteland.Enemies.Normal
         [Tooltip("Thời gian hồi kỹ năng giữa các lần phát xung bức xạ (giây).")]
         [SerializeField, Min(0.5f)] private float skillCooldown = 2.0f;
 
-        [Tooltip("Phạm vi tiếp cận để bắt đầu phát xung bức xạ (m). Mặc định 2.5m theo GDD.")]
-        [SerializeField, Min(0.5f)] private float radiationTriggerRange = 2.5f;
-
         [SerializeField, ReadOnly] private float currentCooldownTimer;
         [SerializeField, ReadOnly] private bool isCastingSkill;
 
@@ -59,54 +56,20 @@ namespace IronWasteland.Enemies.Normal
             }
         }
 
-        protected override void OnBrainTick(float deltaTime)
+        protected override bool OnTickTimers(float deltaTime)
         {
             if (currentCooldownTimer > 0f)
             {
                 currentCooldownTimer = Mathf.Max(0f, currentCooldownTimer - deltaTime);
             }
+            return true;
+        }
 
-            repathTimer -= deltaTime;
-            if (movementAgent != null && Stats != null)
+        protected override void OnStandStillWithTarget(Transform target, float deltaTime)
+        {
+            if (!isCastingSkill && currentCooldownTimer <= 0f)
             {
-                movementAgent.SetSpeed(Stats.MoveSpeed / 100f);
-            }
-
-            // 1. Quét tìm và kiểm tra mục tiêu
-            currentTarget = ScanAndValidateTarget();
-
-            Vector2 currentPos = transform.position;
-            float distToHome = Vector2.Distance(currentPos, anchorPointD);
-
-            if (currentTarget != null)
-            {
-                float distToTarget = Vector2.Distance(currentPos, currentTarget.position);
-
-                // Nếu mục tiêu nằm trong tầm kích hoạt bức xạ (radiationTriggerRange)
-                if (distToTarget <= radiationTriggerRange)
-                {
-                    // Nếu đã hết hồi chiêu và chưa kích hoạt bức xạ -> Bật trường bức xạ
-                    if (!isCastingSkill && currentCooldownTimer <= 0f)
-                    {
-                        StartRadiationAura();
-                    }
-
-                    // Tiếp tục áp sát hoặc bám theo mục tiêu trong tầm gần
-                    HandleTargetTracking(currentPos, currentTarget.position);
-                    return;
-                }
-
-                // Khi mục tiêu ở xa: tiếp tục tìm đường lao vào mục tiêu
-                HandleTargetTracking(currentPos, currentTarget.position);
-
-                if (distToTarget <= radiationTriggerRange && !isCastingSkill && currentCooldownTimer <= 0f)
-                {
-                    StartRadiationAura();
-                }
-            }
-            else
-            {
-                HandleReturnHomeLogic(currentPos, distToHome, deltaTime);
+                StartRadiationAura();
             }
         }
 

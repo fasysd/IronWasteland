@@ -269,7 +269,6 @@ namespace IronWasteland.Enemies.Normal
 
                 if (ksttInstance != null)
                 {
-                    ksttInstance.AnchorPointD = spawnPos;
                     ksttInstance.SetLifespan(kySinhThienThachLifespan);
                 }
             }

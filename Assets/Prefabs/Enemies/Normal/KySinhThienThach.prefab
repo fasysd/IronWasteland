@@ -152,15 +152,8 @@ MonoBehaviour:
     MaxHealth: 100
     MoveSpeed: 600
   currentHealth: 0
-  anchorPointD: {x: 0, y: 0}
-  autoSetAnchorDFromSpawnPosition: 1
-  radiusC: 60
   radiusA: 1.8
   radiusB: 1.8
-  returnHomeDelayX: 3
-  teleportHomeDelayY: 8
-  homeArrivalTolerance: 0.35
-  homeStopDistance: 0.2
   terrainLayer:
     serializedVersion: 2
     m_Bits: 256
@@ -175,7 +168,6 @@ MonoBehaviour:
   enemyAvoidancePenalty: 1.5
   agentPathRadius: 0.3
   currentState: 0
-  awayFromHomeTimer: 0
   currentTarget: {fileID: 0}
   skill: {fileID: 7164576974939703006}
   slowPercent: 0.3
@@ -570,10 +562,10 @@ CircleCollider2D:
     m_Bits: 4294967295
   m_ContactCaptureLayers:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 64
   m_CallbackLayers:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 64
   m_IsTrigger: 1
   m_UsedByEffector: 0
   m_CompositeOperation: 0

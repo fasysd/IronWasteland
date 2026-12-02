@@ -60,15 +60,8 @@ MonoBehaviour:
     MaxHealth: 420
     MoveSpeed: 550
   currentHealth: 0
-  anchorPointD: {x: 0, y: 0}
-  autoSetAnchorDFromSpawnPosition: 1
-  radiusC: 60
   radiusA: 2
   radiusB: 2
-  returnHomeDelayX: 3
-  teleportHomeDelayY: 8
-  homeArrivalTolerance: 0.35
-  homeStopDistance: 0.2
   terrainLayer:
     serializedVersion: 2
     m_Bits: 256
@@ -83,7 +76,6 @@ MonoBehaviour:
   enemyAvoidancePenalty: 1.5
   agentPathRadius: 0.3
   currentState: 0
-  awayFromHomeTimer: 0
   currentTarget: {fileID: 0}
   skill: {fileID: 4553068932767955983}
   skillCooldown: 2
@@ -400,7 +392,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 4.808, z: 0}
-  m_LocalScale: {x: 5, y: 2.5, z: 1}
+  m_LocalScale: {x: 5, y: -2.5, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2211108489269737048}

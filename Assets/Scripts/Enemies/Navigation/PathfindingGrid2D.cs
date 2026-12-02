@@ -167,6 +167,7 @@ namespace IronWasteland.Enemies.Navigation
 
                 for (int i = 0; i < colliders.Length; i++)
                 {
+                    //Check layer
                     if ((terrainLayer.value & (1 << colliders[i].gameObject.layer)) != 0)
                     {
                         if (!foundTerrain)
@@ -176,6 +177,7 @@ namespace IronWasteland.Enemies.Navigation
                         }
                         else
                         {
+                            //Mở rộng Bound
                             combinedBounds.Encapsulate(colliders[i].bounds);
                         }
                     }
@@ -197,7 +199,7 @@ namespace IronWasteland.Enemies.Navigation
 
             Vector2 boxSize = new Vector2(nodeSize * 0.9f, nodeSize * 0.9f);
 
-            // Quét Terrain duy nhất 1 lần
+            // Quét Terrain duy nhất 1 lần để nạp vào Grid, từ đó xác định được cell nào là không thể đi qua
             for (int x = 0; x < m_Width; x++)
             {
                 for (int y = 0; y < m_Height; y++)
@@ -381,6 +383,19 @@ namespace IronWasteland.Enemies.Navigation
         #endregion
 
         #region Pathfinding API
+
+        /// <summary>
+        /// Tìm đường từ startPos tới mục tiêu sao cho khoảng cách tới targetPos <= radiusA (không giới hạn bán kính C).
+        /// </summary>
+        public List<Vector2> FindPathToRadiusA(
+            Vector2 startPos,
+            Vector2 targetPos,
+            float radiusA,
+            float agentRadius = 0.3f,
+            float penaltyMultiplier = 1f)
+        {
+            return FindPathToRadiusA(startPos, targetPos, radiusA, startPos, float.PositiveInfinity, agentRadius, penaltyMultiplier);
+        }
 
         /// <summary>
         /// Tìm đường từ startPos tới mục tiêu sao cho khoảng cách tới targetPos <= radiusA.
