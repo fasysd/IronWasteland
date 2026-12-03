@@ -1249,41 +1249,41 @@ MonoBehaviour:
     StartAfterTargetDestroyed: 
     Spawns:
     - Enemy: {fileID: 1425397517199936490, guid: 77900bee80658ae47b33d0cbc8e38e67, type: 3}
-      Count: 12
+      Count: 4
       SpeedMultiplier: 1
       ZoneId: A
     - Enemy: {fileID: 1178018034635242686, guid: b6ed689b45e5ea9459d4f520cf9423c8, type: 3}
-      Count: 4
+      Count: 2
       SpeedMultiplier: 1
       ZoneId: B
-    ClusterSize: 5
+    ClusterSize: 4
     ClusterInterval: 4
   - Label: "Qu\u1EA5y nhi\u1EC5u - Tinh Linh S\u1EA5m S\xE9t"
-    StartTime: 30
+    StartTime: 40
     StartRadar: {fileID: 0}
     StartAfterTargetDestroyed: 
     Spawns:
     - Enemy: {fileID: 2837244264739505214, guid: fa914b93d15fd4d41920d832034cf707, type: 3}
-      Count: 12
+      Count: 5
       SpeedMultiplier: 1
       ZoneId: A
-    ClusterSize: 5
+    ClusterSize: 4
     ClusterInterval: 4
   - Label: "Qu\u1EA5y nhi\u1EC5u - Qu\xE1i V\u1EADt \u0110\u1EA7m L\u1EA7y"
-    StartTime: 60
+    StartTime: 80
     StartRadar: {fileID: 0}
     StartAfterTargetDestroyed: 
     Spawns:
     - Enemy: {fileID: 2227866231023619111, guid: 9217f7f00f5831a4980db46f30f162e8, type: 3}
-      Count: 12
+      Count: 5
       SpeedMultiplier: 1
       ZoneId: B
-    ClusterSize: 5
+    ClusterSize: 4
     ClusterInterval: 4
   spawnZones:
   - {fileID: 1183980472}
   - {fileID: 1740843148}
-  maxAlive: 16
+  maxAlive: 12
   container: {fileID: 0}
   coopMode: 0
   logEvents: 1
@@ -1512,7 +1512,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Stages.NestSpawner
   spawnPrefab: {fileID: 1425397517199936490, guid: 77900bee80658ae47b33d0cbc8e38e67, type: 3}
-  interval: 8
+  interval: 18
   countPerTick: 1
   radius: 2
   spawner: {fileID: 0}
@@ -1634,7 +1634,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Stages.NestSpawner
   spawnPrefab: {fileID: 1425397517199936490, guid: 77900bee80658ae47b33d0cbc8e38e67, type: 3}
-  interval: 8
+  interval: 18
   countPerTick: 1
   radius: 2
   spawner: {fileID: 0}
@@ -1879,7 +1879,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Stages.NestSpawner
   spawnPrefab: {fileID: 1425397517199936490, guid: 77900bee80658ae47b33d0cbc8e38e67, type: 3}
-  interval: 8
+  interval: 18
   countPerTick: 1
   radius: 2
   spawner: {fileID: 0}
@@ -2429,7 +2429,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Stages.NestSpawner
   spawnPrefab: {fileID: 1425397517199936490, guid: 77900bee80658ae47b33d0cbc8e38e67, type: 3}
-  interval: 8
+  interval: 18
   countPerTick: 1
   radius: 2
   spawner: {fileID: 0}

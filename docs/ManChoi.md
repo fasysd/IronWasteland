@@ -17,29 +17,31 @@ Các ải 1-1 đến 1-4 dùng chung **Hoang Mạc Tử Địa & Vòng Xoáy H�
 
 ### 1-1 Sương Mù Tím
 
-- **Điều kiện thắng** — Tiêu diệt 40 quái vật.
+- **Điều kiện thắng** — Tiêu diệt 14 quái vật.
 - **Thời lượng** — Khoảng 135 giây.
-- **Đợt 1** — 15 Ký sinh thiên thạch.
-- **Đợt 2** — 15 Ký sinh thiên thạch và 5 Mặt Trăng Đen.
-- **Đợt 3** — 10 Ký sinh thiên thạch.
+- **Đợt 1** — 4 Mặt Trăng Đen.
+- **Đợt 2** — 2 Mặt Trăng Đen, 2 Xạ Thủ Tinh Thể và 1 Ký sinh thiên thạch.
+- **Đợt 3** — 2 Xạ Thủ Tinh Thể, 2 Quái Vật Thạch Anh và 1 Ký sinh thiên thạch.
 - **Phần thưởng** — 20 Ngọc ma pháp. Bảo đảm 1 phụ kiện trong danh sách Lõi Động Cơ Trọng Lực Địa Mạch, Lõi Năng Lượng Thiên Thạch Nổ và Lõi Ma Pháp Hắc Nguyệt.
 
 ### 1-2 Hang Đá Gai
 
 - **Điều kiện thắng** — Sinh tồn trong 100 giây.
 - **Thời lượng** — 100 giây.
-- **0–40 giây** — 20 Ký sinh thiên thạch tràn ra từ hai bên vách đá.
-- **40–70 giây** — 6 Xạ Thủ Tinh Thể và 10 Ký sinh thiên thạch.
-- **70–100 giây** — 6 Quái Vật Thạch Anh và 6 Tinh Linh Nghĩa Địa.
+- **0–20 giây** — 3 Mặt Trăng Đen và 1 Ký sinh thiên thạch.
+- **20–40 giây** — 2 Xạ Thủ Tinh Thể và 2 Mặt Trăng Đen.
+- **40–60 giây** — 2 Xạ Thủ Tinh Thể, 2 Quái Vật Thạch Anh và 1 Ký sinh thiên thạch.
+- **60–80 giây** — 3 Quái Vật Thạch Anh và 2 Tinh Linh Nghĩa Địa.
+- **80–100 giây** — 2 Tinh Linh Nghĩa Địa, 2 Xạ Thủ Tinh Thể và 1 Ký sinh thiên thạch.
 - **Phần thưởng** — 30 Ngọc ma pháp. Bảo đảm 1 phụ kiện trong danh sách Lõi Ma Pháp Hội Tụ Quang Tử, Động Cơ Xung Kích Tinh Thể Thạch Anh và Động Cơ Tua-Bin Linh Hỏa. Vượt ải lần đầu mở khóa **Black Shadow**.
 
 ### 1-3 Dấu Vết Tù Binh
 
 - **Điều kiện thắng** — Kích hoạt 2 Trạm Radar và hộ tống xe Mones đi 150 m.
 - **Thời lượng** — Khoảng 180 giây.
-- **Trạm 1** — 12 Ký sinh thiên thạch và 4 Xạ Thủ Tinh Thể canh giữ trạm.
-- **Hộ tống** — 3 đợt phục kích cơ động gồm Mặt Trăng Đen và Quái Vật Thạch Anh chặn đường xe Mones.
-- **Trạm 2** — Đợt tổng tấn công gồm 15 quái vật tinh nhuệ hỗn hợp. Qua trạm này sẽ mở lối vào ngục tối.
+- **Trạm 1** — 2 Xạ Thủ Tinh Thể, 2 Mặt Trăng Đen và 1 Ký sinh thiên thạch canh giữ trạm.
+- **Hộ tống** — 3 đợt phục kích cơ động, mỗi đợt gồm 2 Mặt Trăng Đen và 2 Quái Vật Thạch Anh chặn đường xe Mones.
+- **Trạm 2** — Đợt tổng tấn công gồm 1 Sao Đen, 2 Mặt Trăng Đen và 2 Quái Vật Thạch Anh. Qua trạm này sẽ mở lối vào ngục tối.
 - **Kích hoạt radar** — Dọn sạch quái canh gác rồi giữ ít nhất một xe tăng trong bán kính 3 m của trạm suốt 5 giây.
 - **Phần thưởng** — 40 Ngọc ma pháp. Bảo đảm 1 phụ kiện trong danh sách Lõi Huyết Tinh Sinh Học, Lõi Ma Trận Cộng Hưởng Mones và Động Cơ Xung Kích Tinh Thể Thạch Anh. Vượt ải lần đầu mở khóa **Leviathan**.
 
@@ -47,9 +49,9 @@ Các ải 1-1 đến 1-4 dùng chung **Hoang Mạc Tử Địa & Vòng Xoáy H�
 
 - **Điều kiện thắng** — Lần lượt đánh bại Bóng Ma Tử Địa và SeauBearus.
 - **Thời lượng** — Khoảng 270 giây.
-- **Giai đoạn 1** — Tiêu diệt 20 Ký sinh thiên thạch và 6 Tinh Linh Nghĩa Địa phong tỏa lối vào.
+- **Giai đoạn 1** — Tiêu diệt 2 Tinh Linh Nghĩa Địa, 2 Xạ Thủ Tinh Thể và 1 Ký sinh thiên thạch phong tỏa lối vào.
 - **Giai đoạn 2** — Hạ Bóng Ma Tử Địa để giải phong ấn. Khi Boss lần đầu xuống dưới 50% HP, phá khiên trong 30 giây bằng cách đánh vào hướng đang mở để giải thoát xe tăng bị nhốt trong Vùng Tăm Tối.
-- **Giai đoạn 3** — Vòng xoáy mở, đưa vào 8 Quái Vật Thạch Anh và 6 Mặt Trăng Đen.
+- **Giai đoạn 3** — Vòng xoáy mở, đưa vào 3 Quái Vật Thạch Anh và 2 Mặt Trăng Đen.
 - **Giai đoạn 4** — Hạ SeauBearus. Khi Boss lần đầu xuống dưới 60% HP, phá khiên đỏ từ bên phải và chặn Mặt Trăng Đen tiếp cận để khiên xanh có thể tự hủy sau 30 giây. Cả hai khiên phải biến mất trong 35 giây để phá Bùng nổ năng lượng.
 - **Phần thưởng** — 60 Ngọc ma pháp. Bảo đảm 3 phụ kiện trong danh sách Lõi Động Cơ Trọng Lực Địa Mạch, Lõi Năng Lượng Thiên Thạch Nổ, Lõi Ma Pháp Hắc Nguyệt, Lõi Ma Pháp Hội Tụ Quang Tử, Động Cơ Xung Kích Tinh Thể Thạch Anh, Động Cơ Tua-Bin Linh Hỏa, Lõi Huyết Tinh Sinh Học, Lõi Ma Trận Cộng Hưởng Mones, Động Cơ Phân Pha Hư Không và Lõi Nhiệt Hạch Ba Lõi.
 
@@ -61,35 +63,35 @@ Các ải 2-1 đến 2-4 dùng chung **Thung Lũng Nguyên Tố & Ngoại Vi Ph�
 
 ### 2-1 Vành Đai Bão Lửa
 
-- **Điều kiện thắng** — Tiêu diệt 50 quái vật.
+- **Điều kiện thắng** — Tiêu diệt 14 quái vật.
 - **Thời lượng** — Khoảng 135 giây.
-- **Đợt 1** — 15 Kiến Lửa Khổng Lồ và 10 Xén Nước.
-- **Đợt 2** — 15 Kiến Lửa Khổng Lồ và 10 Xén Nước.
+- **Đợt 1** — 4 Kiến Lửa Khổng Lồ và 3 Xén Nước.
+- **Đợt 2** — 4 Kiến Lửa Khổng Lồ và 3 Xén Nước.
 - **Phần thưởng** — 50 Ngọc ma pháp. Bảo đảm 1 phụ kiện trong danh sách Động Cơ Thủy Lực Ma Pháp Đầm Lầy, Lõi Ma Pháp Bào Tử Độc và Lõi Ma Trận Khiên Nhật Thực. Vượt ải lần đầu mở khóa **Water B**.
 
 ### 2-2 Đầm Lầy Độc Khí & Bão Điện
 
 - **Điều kiện thắng** — Phá hủy 4 Cụm Nấm Mẹ và sinh tồn trong 120 giây.
 - **Thời lượng** — 120 giây.
-- **Canh gác** — 12 Nấm Độc Gai Thạch và 4 Sao Đen bảo vệ các cụm nấm. Cụm Nấm Mẹ định kỳ sinh thêm Nấm Độc Gai Thạch.
-- **Quấy nhiễu** — 12 Tinh Linh Sấm Sét và 12 Quái Vật Đầm Lầy.
+- **Canh gác** — 4 Nấm Độc Gai Thạch và 2 Sao Đen bảo vệ các cụm nấm. Cụm Nấm Mẹ định kỳ sinh thêm 1 Nấm Độc Gai Thạch mỗi 18 giây.
+- **Quấy nhiễu** — 5 Tinh Linh Sấm Sét (40 giây) và 5 Quái Vật Đầm Lầy (80 giây).
 - **Phần thưởng** — 60 Ngọc ma pháp. Bảo đảm 1 phụ kiện trong danh sách Động Cơ Tua-Bin Xoáy Nước, Lõi Tụ Điện Ma Pháp Sấm Sét và Lõi Động Cơ Tái Sinh Chữ Thập.
 
 ### 2-3 Đột Kích Tiền Đồn
 
 - **Điều kiện thắng** — Bảo vệ Xe Phá Thành để phá 3 Trụ Điện Trường. Mỗi trụ duy trì hàng rào chắn đường cho đến khi bị phá hủy.
 - **Thời lượng** — Khoảng 195 giây.
-- **Trụ 1 và 2** — Mỗi trụ do 2 Sao Đen, 8 Kiến Lửa Khổng Lồ và 5 Xén Nước bảo vệ.
-- **Trụ 3** — 4 Mặt Trời Đỏ và 10 Tinh Linh Sấm Sét canh cổng thành.
+- **Trụ 1 và 2** — Mỗi trụ do 1 Sao Đen, 3 Kiến Lửa Khổng Lồ và 2 Xén Nước bảo vệ.
+- **Trụ 3** — 2 Mặt Trời Đỏ và 4 Tinh Linh Sấm Sét canh cổng thành.
 - **Phần thưởng** — 70 Ngọc ma pháp. Bảo đảm 1 phụ kiện trong danh sách Lõi Thủy Tinh Trị Liệu, Lõi Liên Kết Song Tinh Nguyên Tố và Lõi Động Cơ Lưỡng Cực THE2FACE. Vượt ải lần đầu mở khóa **Green Fox**.
 
 ### 2-4 Phi Thuyền Hai Mặt & Pháo Đài Hira
 
 - **Điều kiện thắng** — Lần lượt đánh bại Tử Thần Nguyên Tố và The2Face.
 - **Thời lượng** — Khoảng 300 giây.
-- **Giai đoạn 1** — Tiêu diệt 15 Kiến Lửa Khổng Lồ và 10 Xén Nước gác cổng.
+- **Giai đoạn 1** — Tiêu diệt 4 Kiến Lửa Khổng Lồ và 3 Xén Nước gác cổng.
 - **Giai đoạn 2** — Hạ Tử Thần Nguyên Tố để vô hiệu hóa lá chắn sân đỗ. Khi Boss lần đầu xuống dưới 45% HP, tối đa 3 xe tăng bị kéo vào các tế đàn. Hạ các bản sao trong 30 giây để đưa xe tăng về sân đấu. Tinh thể nguyên tố có thể hỗ trợ người chơi trong tế đàn.
-- **Giai đoạn 3** — Báo động gọi thêm 8 Nấm Độc Gai Thạch, 4 Sao Đen và 8 Tinh Linh Sấm Sét.
+- **Giai đoạn 3** — Báo động gọi thêm 2 Nấm Độc Gai Thạch, 1 Sao Đen và 3 Tinh Linh Sấm Sét.
 - **Giai đoạn 4** — Hạ The2Face để mở đường lên kỳ hạm. Khi Boss lần đầu xuống dưới 50% HP, toàn đội bị câm lặng. Bật và bảo vệ đèn trước các đợt quái để mở lại kỹ năng. Còn ít nhất một đèn sáng sau 35 giây thì nhận thưởng phá cơ chế.
 - **Phần thưởng** — 90 Ngọc ma pháp. Bảo đảm 2 phụ kiện trong danh sách Động Cơ Thủy Lực Ma Pháp Đầm Lầy, Động Cơ Tua-Bin Xoáy Nước, Lõi Ma Pháp Bào Tử Độc, Lõi Tụ Điện Ma Pháp Sấm Sét, Lõi Ma Trận Khiên Nhật Thực, Lõi Động Cơ Tái Sinh Chữ Thập, Lõi Thủy Tinh Trị Liệu, Lõi Liên Kết Song Tinh Nguyên Tố và Lõi Động Cơ Lưỡng Cực THE2FACE.
 
@@ -110,8 +112,10 @@ Các ải 2-1 đến 2-4 dùng chung **Thung Lũng Nguyên Tố & Ngoại Vi Ph�
 
 Độ khó đã được hạ so với bản Word gốc và áp cho cả chín ải.
 
-- **Quái ra theo cụm** — Mỗi đợt vẫn giữ nguyên tổng số quái như mô tả, nhưng quái ra thành cụm 5 con, cách nhau 4 giây, thay vì dội cả đợt cùng lúc.
-- **Trần quái sống** — Tối đa 16 quái cùng lúc trên sân. Quái vượt trần nằm lại hàng đợi và ra khi có chỗ trống, không bị mất.
+- **Số lượng mỗi đợt** — Giảm xuống **3–7 con/đợt** (Chương 1: 4–5 con/đợt, Chương 2: 5–7 con/đợt). Ký Sinh Thiên Thạch chỉ giữ tối đa 1 con/đợt ở Chương 1 (riêng đợt 1 màn 1-1 bỏ hẳn) để tránh tự nổ hàng loạt; phần còn lại chuyển sang Mặt Trăng Đen, Xạ Thủ Tinh Thể và Quái Vật Thạch Anh.
+- **Quái ra theo cụm** — Quái ra thành cụm tối đa **4 con**, cách nhau **4 giây**, thay vì dội cả đợt cùng lúc.
+- **Trần quái sống** — Tối đa **10 quái** cùng lúc ở Chương 1 và **12 quái** ở Chương 2. Quái vượt trần nằm lại hàng đợi và ra khi có chỗ trống, không bị mất.
+- **Cụm Nấm Mẹ (2-2)** — Giãn nhịp sinh thêm Nấm Độc Gai Thạch từ 8 giây lên **18 giây** mỗi lần.
 - **Giới hạn thời gian** — Nới ×1,5 ở các ải đánh theo thời lượng: 1-1 thành 135 giây, 1-3 thành 180 giây, 1-4 thành 270 giây, 2-1 thành 135 giây, 2-3 thành 195 giây, 2-4 thành 300 giây, 2-5 thành 360 giây. Ải 1-2 và 2-2 giữ nguyên vì "sinh tồn N giây" chính là mục tiêu.
 - **Máu quái thường** — Giảm còn khoảng 30% bản gốc, giáp về 0–10, sát thương giảm 25%, để mỗi quái thường chết trong 2–4 phát đạn của xe mặc định.
 - **Không đụng tới** — Năm boss và hai loại công trình (Cụm Nấm Mẹ, Trụ Điện Trường) giữ nguyên máu và giáp như bản gốc.

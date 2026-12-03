@@ -1627,7 +1627,7 @@ MonoBehaviour:
   spawnZones:
   - {fileID: 1183980472}
   - {fileID: 1740843148}
-  maxAlive: 16
+  maxAlive: 12
   container: {fileID: 0}
   coopMode: 0
   logEvents: 1

@@ -147,10 +147,10 @@ MonoBehaviour:
   model: {fileID: 8812115092897458670}
   displayName: KySinhThienThach
   stats:
-    Attack: 112
+    Attack: 50
     Defense: 0
     MaxHealth: 30
-    MoveSpeed: 450
+    MoveSpeed: 340
   currentHealth: 0
   radiusA: 1.8
   radiusB: 1.8

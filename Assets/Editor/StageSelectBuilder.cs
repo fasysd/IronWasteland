@@ -554,6 +554,8 @@ namespace IronWasteland.EditorTools
             UnityEventTools.AddPersistentListener(singleButton.onClick, controller.PressModeSingle);
             Button coopButton = UIHit.AddZone(root, "HitModeCoop", 1565f, 472f, 265f, 48f);
             UnityEventTools.AddPersistentListener(coopButton.onClick, controller.PressModeCoop);
+            Button tankButton = UIHit.AddZone(root, "HitTank", 1293f, 695f, 536f, 232f);
+            UnityEventTools.AddPersistentListener(tankButton.onClick, controller.PressTank);
             for (int i = 0; i < cardRects.Length; i++)
             {
                 Rect card = cardRects[i];

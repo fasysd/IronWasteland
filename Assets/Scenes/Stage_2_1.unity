@@ -294,11 +294,11 @@ MonoBehaviour:
   definition: {fileID: 11400000, guid: 2d314f12736358045af8be118ce4cfda, type: 2}
   gameController: {fileID: 1241495291}
   spawner: {fileID: 1493952789}
-  killTarget: 50
+  killTarget: 14
   timeLimitSeconds: 135
   objectives:
   - Type: 0
-    Count: 50
+    Count: 14
     Duration: 0
     Distance: 0
     TargetId: 
@@ -1857,14 +1857,14 @@ MonoBehaviour:
     StartAfterTargetDestroyed: 
     Spawns:
     - Enemy: {fileID: 3360813821543528772, guid: 97e171ca3a01b3d40a49e4a3727b3bae, type: 3}
-      Count: 15
+      Count: 4
       SpeedMultiplier: 1
       ZoneId: A
     - Enemy: {fileID: 805287383237241067, guid: dd67fd1da0bc9f34eb67cc48121a0809, type: 3}
-      Count: 10
+      Count: 3
       SpeedMultiplier: 1
       ZoneId: B
-    ClusterSize: 5
+    ClusterSize: 4
     ClusterInterval: 4
   - Label: "\u0110\u1EE3t 2 - Ki\u1EBFn L\u1EEDa v\xE0 X\xE9n N\u01B0\u1EDBc"
     StartTime: 0
@@ -1872,21 +1872,21 @@ MonoBehaviour:
     StartAfterTargetDestroyed: 
     Spawns:
     - Enemy: {fileID: 3360813821543528772, guid: 97e171ca3a01b3d40a49e4a3727b3bae, type: 3}
-      Count: 15
+      Count: 4
       SpeedMultiplier: 1
       ZoneId: Khu2_A
     - Enemy: {fileID: 805287383237241067, guid: dd67fd1da0bc9f34eb67cc48121a0809, type: 3}
-      Count: 10
+      Count: 3
       SpeedMultiplier: 1
       ZoneId: Khu2_B
-    ClusterSize: 5
+    ClusterSize: 4
     ClusterInterval: 4
   spawnZones:
   - {fileID: 1183980472}
   - {fileID: 1740843148}
   - {fileID: 395226242}
   - {fileID: 1893963145}
-  maxAlive: 16
+  maxAlive: 12
   container: {fileID: 0}
   coopMode: 0
   logEvents: 1

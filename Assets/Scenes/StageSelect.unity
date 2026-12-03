@@ -2913,8 +2913,8 @@ MonoBehaviour:
   - Code: 1-1
     Name: "S\u01AF\u01A0NG M\xD9 T\xCDM"
     Tag: "TI\xCAU DI\u1EC6T"
-    Objective: "Ti\xEAu di\u1EC7t 40 qu\xE1i"
-    Description: "Ti\xEAu di\u1EC7t 40 qu\xE1i v\u1EADt trong m\xE0n s\u01B0\u01A1ng
+    Objective: "Ti\xEAu di\u1EC7t 14 qu\xE1i"
+    Description: "Ti\xEAu di\u1EC7t 14 qu\xE1i v\u1EADt trong m\xE0n s\u01B0\u01A1ng
       m\xF9 t\xEDm \u0111\u1EC3 m\u1EDF \u0111\u01B0\u1EDDng ti\u1EBFn qu\xE2n."
     Reward: "+20 Ng\u1ECDc Ma Ph\xE1p"
     DropRate: "T\u1EF7 l\u1EC7 r\u01A1i Ph\u1EE5 ki\u1EC7n: 20% (t\u1ED1i \u0111a
@@ -2924,7 +2924,7 @@ MonoBehaviour:
   - Code: 1-2
     Name: "HANG \u0110\xC1 GAI"
     Tag: BOSS
-    Objective: "Ti\xEAu di\u1EC7t 40 qu\xE1i & 1 Boss"
+    Objective: "Sinh t\u1ED3n 100 gi\xE2y"
     Description: "V\u01B0\u1EE3t qua Hang \u0110\xE1 Gai v\xE0 h\u1EA1 g\u1EE5c Boss
       canh gi\u1EEF c\u1EEDa hang."
     Reward: "+30 Ng\u1ECDc Ma Ph\xE1p"
@@ -2933,10 +2933,9 @@ MonoBehaviour:
     Unlocked: 1
     Definition: {fileID: 11400000, guid: a89170b0c191d714cbc50e78dc8df934, type: 2}
   - Code: 1-3
-    Name: "D\u1EA4U V\u1EBET T\u1EEC BINH"
+    Name: "D\u1EA4U V\u1EBET T\xD9 BINH"
     Tag: "H\u1ED8 T\u1ED0NG"
-    Objective: "K\xEDch ho\u1EA1t 2 tr\u1EA1m radar & h\u1ED9 t\u1ED1ng xe Mones
-      30m"
+    Objective: "K\xEDch ho\u1EA1t 2 radar & h\u1ED9 t\u1ED1ng Mones 150 m"
     Description: "K\xEDch ho\u1EA1t 2 tr\u1EA1m radar v\xE0 b\u1EA3o v\u1EC7 xe t\xF9
       binh Mones \u0111i h\u1EBFt l\u1ED9 tr\xECnh."
     Reward: "+40 Ng\u1ECDc Ma Ph\xE1p"
@@ -2945,9 +2944,9 @@ MonoBehaviour:
     Unlocked: 0
     Definition: {fileID: 11400000, guid: 1f156f2f96c14dc4b9d31248104891e5, type: 2}
   - Code: 1-4
-    Name: "V\xD2NG XOAY KH\xD4NG GIAN"
+    Name: "V\xD2NG XO\xC1Y KH\xD4NG GIAN"
     Tag: "PH\xC1 H\u1EE6Y"
-    Objective: "Ph\xE1 3 l\xF5i n\u0103ng l\u01B0\u1EE3ng"
+    Objective: "H\u1EA1 B\xF3ng Ma T\u1EED \u0110\u1ECBa v\xE0 SeauBearus"
     Description: "Ph\xE1 h\u1EE7y 3 l\xF5i n\u0103ng l\u01B0\u1EE3ng Sao \u0110en
       \u0111\u1EC3 \u0111\xF3ng v\xF2ng xoay kh\xF4ng gian."
     Reward: "+60 Ng\u1ECDc Ma Ph\xE1p"
@@ -2958,8 +2957,8 @@ MonoBehaviour:
   - Code: 2-1
     Name: "V\xC0NH \u0110AI B\xC3O L\u1EECA"
     Tag: "TI\xCAU DI\u1EC6T"
-    Objective: "Ti\xEAu di\u1EC7t 50 qu\xE1i"
-    Description: "Ti\xEAu di\u1EC7t 50 qu\xE1i v\u1EADt gi\u1EEFa v\xE0nh \u0111ai
+    Objective: "Ti\xEAu di\u1EC7t 14 qu\xE1i"
+    Description: "Ti\xEAu di\u1EC7t 14 qu\xE1i v\u1EADt gi\u1EEFa v\xE0nh \u0111ai
       b\xE3o l\u1EEDa."
     Reward: "+50 Ng\u1ECDc Ma Ph\xE1p"
     DropRate: "T\u1EF7 l\u1EC7 r\u01A1i Ph\u1EE5 ki\u1EC7n: 20% (t\u1ED1i \u0111a
@@ -2967,9 +2966,9 @@ MonoBehaviour:
     Unlocked: 0
     Definition: {fileID: 11400000, guid: 2d314f12736358045af8be118ce4cfda, type: 2}
   - Code: 2-2
-    Name: "\u0110\u1EA6M L\u1EA6Y \u0110\u1ED8C KH\xCD"
+    Name: "\u0110\u1EA6M L\u1EA6Y \u0110\u1ED8C KH\xCD & B\xC3O \u0110I\u1EC6N"
     Tag: "SINH T\u1ED2N"
-    Objective: "Sinh t\u1ED3n 120 gi\xE2y"
+    Objective: "Ph\xE1 4 C\u1EE5m N\u1EA5m M\u1EB9 & sinh t\u1ED3n 120 gi\xE2y"
     Description: "S\u1ED1ng s\xF3t 120 gi\xE2y gi\u1EEFa \u0111\u1EA7m l\u1EA7y \u0111\u1ED9c
       kh\xED v\xE0 c\xE1c \u0111\u1EE3t t\u1EADp k\xEDch."
     Reward: "+60 Ng\u1ECDc Ma Ph\xE1p"
@@ -2980,8 +2979,8 @@ MonoBehaviour:
   - Code: 2-3
     Name: "\u0110\u1ED8T K\xCDCH TI\u1EC0N \u0110\u1ED2N"
     Tag: "H\u1ED8 T\u1ED0NG"
-    Objective: "Ph\xE1 3 th\xE1p ph\xF2ng th\u1EE7 & h\u1ED9 t\u1ED1ng xe ph\xE1
-      th\xE0nh 30m"
+    Objective: "Ph\xE1 3 Tr\u1EE5 \u0110i\u1EC7n Tr\u01B0\u1EDDng, b\u1EA3o v\u1EC7
+      Xe Ph\xE1 Th\xE0nh"
     Description: "Ph\xE1 h\u1EE7y 3 th\xE1p ph\xF2ng th\u1EE7 v\xE0 h\u1ED9 t\u1ED1ng
       xe ph\xE1 th\xE0nh c\xF4ng ph\xE1 ti\u1EC1n \u0111\u1ED3n."
     Reward: "+70 Ng\u1ECDc Ma Ph\xE1p"
@@ -2990,9 +2989,9 @@ MonoBehaviour:
     Unlocked: 0
     Definition: {fileID: 11400000, guid: 2da7627d6ddb4af49a44e5a3986d3a2f, type: 2}
   - Code: 2-4
-    Name: "PHI THUY\u1EC0N HAI M\u1EB6T"
+    Name: "PHI THUY\u1EC0N HAI M\u1EB6T & PH\xC1O \u0110\xC0I HIRA"
     Tag: BOSS
-    Objective: "Ph\xE1 h\u1EE7y Boss H\u1EAFc Nguy\u1EC7t"
+    Objective: "H\u1EA1 T\u1EED Th\u1EA7n Nguy\xEAn T\u1ED1 v\xE0 The2Face"
     Description: "\u0110\u1ED1i \u0111\u1EA7u v\xE0 ti\xEAu di\u1EC7t Boss H\u1EAFc
       Nguy\u1EC7t tr\xEAn phi thuy\u1EC1n hai m\u1EB7t."
     Reward: "+90 Ng\u1ECDc Ma Ph\xE1p"
@@ -3003,8 +3002,7 @@ MonoBehaviour:
   - Code: 2-5
     Name: "CHI\u1EBEN H\u1EA0M D1ONK"
     Tag: "\u0110\u1EA0I BOSS"
-    Objective: "Ph\xE1 h\u1EE7y \u0110\u1EA1i Boss Chi\u1EBFn H\u1EA1m Kh\u1EA3i
-      Huy\u1EC1n"
+    Objective: "H\u1EA1 Tr\u01B0\u1EDFng Qu\u1EA3n Ng\u1EE5c D1onk"
     Description: "Tr\u1EADn chi\u1EBFn cu\u1ED1i c\xF9ng: ti\xEAu di\u1EC7t \u0110\u1EA1i
       Boss Chi\u1EBFn H\u1EA1m Kh\u1EA3i Huy\u1EC1n."
     Reward: "+120 Ng\u1ECDc Ma Ph\xE1p"
@@ -3137,9 +3135,16 @@ MonoBehaviour:
     y: 939
     width: 536
     height: 136
+  m_TankArea:
+    serializedVersion: 2
+    x: 1293
+    y: 695
+    width: 536
+    height: 232
   m_BackSceneName: MainMenu
   m_GameSceneName: SampleScene
   m_CoopLobbySceneName: CoopLobby
+  m_GarageSceneName: Garage
 --- !u!114 &665565245
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3293,6 +3298,7 @@ RectTransform:
   - {fileID: 159633684}
   - {fileID: 806704556}
   - {fileID: 1228987302}
+  - {fileID: 896916286}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -4040,6 +4046,138 @@ RectTransform:
   m_AnchoredPosition: {x: 126, y: 690.4}
   m_SizeDelta: {x: 188, y: 18.72}
   m_Pivot: {x: 0, y: 1}
+--- !u!1 &896916285
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 896916286}
+  - component: {fileID: 896916289}
+  - component: {fileID: 896916288}
+  - component: {fileID: 896916287}
+  m_Layer: 0
+  m_Name: HitTank
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &896916286
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 896916285}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 665565248}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 1293, y: 153}
+  m_SizeDelta: {x: 536, y: 232}
+  m_Pivot: {x: 0, y: 0}
+--- !u!114 &896916287
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 896916285}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+  m_Navigation:
+    m_Mode: 3
+    m_WrapAround: 0
+    m_SelectOnUp: {fileID: 0}
+    m_SelectOnDown: {fileID: 0}
+    m_SelectOnLeft: {fileID: 0}
+    m_SelectOnRight: {fileID: 0}
+  m_Transition: 0
+  m_Colors:
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_PressedColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 1}
+    m_SelectedColor: {r: 0.9607843, g: 0.9607843, b: 0.9607843, a: 1}
+    m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
+    m_ColorMultiplier: 1
+    m_FadeDuration: 0.1
+  m_SpriteState:
+    m_HighlightedSprite: {fileID: 0}
+    m_PressedSprite: {fileID: 0}
+    m_SelectedSprite: {fileID: 0}
+    m_DisabledSprite: {fileID: 0}
+  m_AnimationTriggers:
+    m_NormalTrigger: Normal
+    m_HighlightedTrigger: Highlighted
+    m_PressedTrigger: Pressed
+    m_SelectedTrigger: Selected
+    m_DisabledTrigger: Disabled
+  m_Interactable: 1
+  m_TargetGraphic: {fileID: 896916288}
+  m_OnClick:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 665565244}
+        m_TargetAssemblyTypeName: IronWasteland.UI.StageSelectController, Assembly-CSharp
+        m_MethodName: PressTank
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: 
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+--- !u!114 &896916288
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 896916285}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 0}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!222 &896916289
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 896916285}
+  m_CullTransparentMesh: 1
 --- !u!1 &952680093
 GameObject:
   m_ObjectHideFlags: 0

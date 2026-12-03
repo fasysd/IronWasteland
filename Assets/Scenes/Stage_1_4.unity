@@ -1737,15 +1737,19 @@ MonoBehaviour:
     StartRadar: {fileID: 0}
     StartAfterTargetDestroyed: 
     Spawns:
-    - Enemy: {fileID: 5345802734854479554, guid: 3711aff292a921a45b967cf563d9f278, type: 3}
-      Count: 20
+    - Enemy: {fileID: 6086734558255793529, guid: dc8cd304e186d3d4cb5b4ae517da1477, type: 3}
+      Count: 2
       SpeedMultiplier: 1
       ZoneId: A
-    - Enemy: {fileID: 6086734558255793529, guid: dc8cd304e186d3d4cb5b4ae517da1477, type: 3}
-      Count: 6
+    - Enemy: {fileID: 3897099387530954697, guid: 3d7a3d53f4ad62449ad228d3ead96c34, type: 3}
+      Count: 2
       SpeedMultiplier: 1
       ZoneId: B
-    ClusterSize: 5
+    - Enemy: {fileID: 5345802734854479554, guid: 3711aff292a921a45b967cf563d9f278, type: 3}
+      Count: 1
+      SpeedMultiplier: 1
+      ZoneId: A
+    ClusterSize: 4
     ClusterInterval: 4
   - Label: "Giai \u0111o\u1EA1n 2 - B\xF3ng Ma T\u1EED \u0110\u1ECBa"
     StartTime: 0
@@ -1756,7 +1760,7 @@ MonoBehaviour:
       Count: 1
       SpeedMultiplier: 1
       ZoneId: Khu2_A
-    ClusterSize: 5
+    ClusterSize: 4
     ClusterInterval: 4
   - Label: "Giai \u0111o\u1EA1n 3 - v\xF2ng xo\xE1y m\u1EDF"
     StartTime: 0
@@ -1764,14 +1768,14 @@ MonoBehaviour:
     StartAfterTargetDestroyed: boss
     Spawns:
     - Enemy: {fileID: 6438814824446025724, guid: 56632388536e92747835f0a208002653, type: 3}
-      Count: 8
+      Count: 3
       SpeedMultiplier: 1
       ZoneId: Khu2_A
     - Enemy: {fileID: 8420907976510360087, guid: dd03dff10e04c7847a6ca5bc5d1dae1d, type: 3}
-      Count: 6
+      Count: 2
       SpeedMultiplier: 1
       ZoneId: Khu2_B
-    ClusterSize: 5
+    ClusterSize: 4
     ClusterInterval: 4
   - Label: "Giai \u0111o\u1EA1n 4 - SeauBearus"
     StartTime: 25
@@ -1782,14 +1786,14 @@ MonoBehaviour:
       Count: 1
       SpeedMultiplier: 1
       ZoneId: Khu2_B
-    ClusterSize: 5
+    ClusterSize: 4
     ClusterInterval: 4
   spawnZones:
   - {fileID: 1183980472}
   - {fileID: 1740843148}
   - {fileID: 807277710}
   - {fileID: 82200439}
-  maxAlive: 16
+  maxAlive: 10
   container: {fileID: 0}
   coopMode: 0
   logEvents: 1

@@ -240,7 +240,7 @@ namespace IronWasteland.Tests
                 }
                 else
                 {
-                    float secondWaveAt = code == "1_2" ? 40f : 30f;
+                    float secondWaveAt = code == "1_2" ? 20f : 40f;
                     Call(spawner, "TickWaves", secondWaveAt - 1f);
                     Assert.That(Property<int>(spawner, "WavesFired"), Is.EqualTo(1), code);
                     Call(spawner, "TickWaves", 1f);

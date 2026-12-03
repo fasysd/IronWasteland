@@ -21,14 +21,14 @@ namespace IronWasteland.Tests
     {
         private const float Tolerance = 0.01f;
 
-        [TestCase("1_1", 40, 135f, new[] { 15, 20, 10 })]
-        [TestCase("1_2", 0, 100f, new[] { 20, 16, 12 })]
-        [TestCase("1_3", 0, 180f, new[] { 16, 14, 14, 14, 15 })]
-        [TestCase("1_4", 0, 270f, new[] { 26, 1, 14, 1 })]
-        [TestCase("2_1", 50, 135f, new[] { 25, 25 })]
-        [TestCase("2_2", 0, 120f, new[] { 16, 12, 12 })]
-        [TestCase("2_3", 0, 195f, new[] { 15, 15, 14 })]
-        [TestCase("2_4", 0, 300f, new[] { 25, 1, 20, 1 })]
+        [TestCase("1_1", 14, 135f, new[] { 4, 5, 5 })]
+        [TestCase("1_2", 0, 100f, new[] { 4, 4, 5, 5, 5 })]
+        [TestCase("1_3", 0, 180f, new[] { 5, 4, 4, 4, 5 })]
+        [TestCase("1_4", 0, 270f, new[] { 5, 1, 5, 1 })]
+        [TestCase("2_1", 14, 135f, new[] { 7, 7 })]
+        [TestCase("2_2", 0, 120f, new[] { 6, 5, 5 })]
+        [TestCase("2_3", 0, 195f, new[] { 6, 6, 6 })]
+        [TestCase("2_4", 0, 300f, new[] { 7, 1, 6, 1 })]
         [TestCase("2_5", 0, 360f, new int[0])]
         public void Stage_waves_match_the_mission_table(string stage, int killTarget, float timeLimit, int[] waveSizes)
         {
@@ -52,12 +52,12 @@ namespace IronWasteland.Tests
             }
         }
 
-        [TestCase("1_1", "Eliminate", 40, 0f, "", 0f)]
+        [TestCase("1_1", "Eliminate", 14, 0f, "", 0f)]
         [TestCase("1_2", "Survive", 1, 100f, "", 0f)]
         [TestCase("1_3", "Radar", 2, 0f, "", 0f)]
         [TestCase("1_3", "Escort", 1, 0f, "mones", 150f)]
         [TestCase("1_4", "DestroyTargets", 2, 0f, "boss", 0f)]
-        [TestCase("2_1", "Eliminate", 50, 0f, "", 0f)]
+        [TestCase("2_1", "Eliminate", 14, 0f, "", 0f)]
         [TestCase("2_2", "DestroyTargets", 4, 0f, "nest", 0f)]
         [TestCase("2_2", "Survive", 1, 120f, "", 0f)]
         [TestCase("2_3", "DestroyTargets", 3, 0f, "tower", 0f)]
@@ -137,18 +137,20 @@ namespace IronWasteland.Tests
         [Test]
         public void Each_boss_fights_in_the_stage_the_mission_table_gives_it()
         {
-            AssertWaveComposition("1_1", new Dictionary<string, int> { { "KySinhThienThach", 15 }, { "MatTrangDen", 5 } }, 1);
-            AssertWaveComposition("1_2", new Dictionary<string, int> { { "KySinhThienThach", 20 } }, 0);
-            AssertWaveComposition("1_3", new Dictionary<string, int> { { "KySinhThienThach", 12 }, { "XaThuTinhThe", 4 } }, 0);
-            AssertWaveComposition("1_4", new Dictionary<string, int> { { "KySinhThienThach", 20 }, { "TinhLinhNghiaDia", 6 } }, 0);
+            AssertWaveComposition("1_1", new Dictionary<string, int> { { "MatTrangDen", 4 } }, 0);
+            AssertWaveComposition("1_1", new Dictionary<string, int> { { "MatTrangDen", 2 }, { "XaThuTinhThe", 2 }, { "KySinhThienThach", 1 } }, 1);
+            AssertWaveComposition("1_1", new Dictionary<string, int> { { "XaThuTinhThe", 2 }, { "QuaiVatTinhThach", 2 }, { "KySinhThienThach", 1 } }, 2);
+            AssertWaveComposition("1_2", new Dictionary<string, int> { { "MatTrangDen", 3 }, { "KySinhThienThach", 1 } }, 0);
+            AssertWaveComposition("1_3", new Dictionary<string, int> { { "XaThuTinhThe", 2 }, { "MatTrangDen", 2 }, { "KySinhThienThach", 1 } }, 0);
+            AssertWaveComposition("1_4", new Dictionary<string, int> { { "TinhLinhNghiaDia", 2 }, { "XaThuTinhThe", 2 }, { "KySinhThienThach", 1 } }, 0);
             AssertWaveComposition("1_4", new Dictionary<string, int> { { "BongMaTuDia", 1 } }, 1);
-            AssertWaveComposition("1_4", new Dictionary<string, int> { { "QuaiVatTinhThach", 8 }, { "MatTrangDen", 6 } }, 2);
+            AssertWaveComposition("1_4", new Dictionary<string, int> { { "QuaiVatTinhThach", 3 }, { "MatTrangDen", 2 } }, 2);
             AssertWaveComposition("1_4", new Dictionary<string, int> { { "SEAUBEARUS", 1 } }, 3);
-            AssertWaveComposition("2_4", new Dictionary<string, int> { { "KIenLuaKhongLo", 15 }, { "XenNuoc", 10 } }, 0);
+            AssertWaveComposition("2_4", new Dictionary<string, int> { { "KIenLuaKhongLo", 4 }, { "XenNuoc", 3 } }, 0);
             AssertWaveComposition("2_4", new Dictionary<string, int> { { "TuThanNguyenTo", 1 } }, 1);
-            AssertWaveComposition("2_4", new Dictionary<string, int> { { "NamDocGaiThach", 8 }, { "SaoDen", 4 }, { "TinhLinhSamSetNho", 8 } }, 2);
+            AssertWaveComposition("2_4", new Dictionary<string, int> { { "NamDocGaiThach", 2 }, { "SaoDen", 1 }, { "TinhLinhSamSetNho", 3 } }, 2);
             AssertWaveComposition("2_4", new Dictionary<string, int> { { "The2Face", 1 } }, 3);
-            AssertWaveComposition("2_3", new Dictionary<string, int> { { "MatTroiDo", 4 }, { "TinhLinhSamSetNho", 10 } }, 2);
+            AssertWaveComposition("2_3", new Dictionary<string, int> { { "MatTroiDo", 2 }, { "TinhLinhSamSetNho", 4 } }, 2);
         }
 
         [Test]
@@ -222,8 +224,11 @@ namespace IronWasteland.Tests
                     object stats = Get(brain, "Stats");
                     Assert.That((float)Get(stats, "MaxHealth"), Is.EqualTo(1500f).Within(Tolerance), nest.name + ": 1.500 HP theo đặc tả");
                     Assert.That((float)Get(stats, "Defense"), Is.EqualTo(30f).Within(Tolerance), nest.name + ": 30 giáp theo đặc tả");
-                    Assert.That(nest.GetComponent(GameType("Stages.NestSpawner")), Is.Not.Null,
+                    Component nestSpawner = nest.GetComponent(GameType("Stages.NestSpawner"));
+                    Assert.That(nestSpawner, Is.Not.Null,
                         nest.name + ": thiếu cơ chế định kỳ sinh thêm Nấm Độc Gai Thạch");
+                    Assert.That((float)Get(nestSpawner, "Interval"), Is.EqualTo(18f).Within(Tolerance),
+                        nest.name + ": nhịp sinh Nấm Độc Gai Thạch phải là 18 giây");
                 }
             }
             finally
@@ -240,26 +245,73 @@ namespace IronWasteland.Tests
         [Test]
         public void So_quai_song_cung_luc_bi_gioi_han_de_san_khong_qua_dong()
         {
-            foreach (string stage in AllStages)
+            ForEachStageSpawner((stage, spawner) =>
             {
-                Scene scene = EditorSceneManager.OpenPreviewScene($"Assets/Scenes/Stage_{stage}.unity");
-                try
-                {
-                    Component spawner = FindInScene(scene, "IronWasteland.Stages.EnemySpawner");
-                    Assert.That(spawner, Is.Not.Null, stage + ": thiếu EnemySpawner");
-
-                    Assert.That((int)Get(spawner, "MaxAlive"), Is.LessThanOrEqualTo(16),
-                        stage + ": trần số quái sống cùng lúc phải <= 16 để sân không bị dội");
-                }
-                finally
-                {
-                    EditorSceneManager.ClosePreviewScene(scene);
-                }
-            }
+                int cap = stage.StartsWith("1_", System.StringComparison.Ordinal) ? 10 : 12;
+                Assert.That((int)Get(spawner, "MaxAlive"), Is.LessThanOrEqualTo(cap),
+                    $"{stage}: trần số quái sống cùng lúc phải <= {cap} để sân không bị dội");
+            });
         }
 
         [Test]
         public void Quai_ra_tung_cum_nho_thay_vi_doi_ca_dot_mot_luc()
+        {
+            ForEachStageSpawner((stage, spawner) =>
+            {
+                foreach (object wave in Waves(spawner))
+                {
+                    string label = (string)Get(wave, "Label");
+                    Assert.That((int)Get(wave, "ClusterSize"), Is.InRange(1, 4),
+                        $"{stage}/{label}: mỗi cụm tối đa 4 con");
+                    Assert.That((float)Get(wave, "ClusterInterval"), Is.GreaterThanOrEqualTo(3f),
+                        $"{stage}/{label}: hai cụm cách nhau ít nhất 3 giây");
+                }
+            });
+        }
+
+        [Test]
+        public void Moi_dot_quai_thuong_chi_co_3_den_7_con_va_han_che_KySinhThienThach()
+        {
+            ForEachStageSpawner((stage, spawner) =>
+            {
+                List<object> waves = Waves(spawner).ToList();
+                bool isChapter1 = stage.StartsWith("1_", System.StringComparison.Ordinal);
+
+                for (int i = 0; i < waves.Count; i++)
+                {
+                    object wave = waves[i];
+                    string label = (string)Get(wave, "Label");
+                    int total = (int)Get(wave, "TotalCount");
+
+                    bool hasBoss = false;
+                    int meteorCount = 0;
+                    foreach (object spawn in (IEnumerable)Get(wave, "Spawns"))
+                    {
+                        if (spawn == null) continue;
+                        Component enemy = (Component)Get(spawn, "Enemy");
+                        if (enemy == null) continue;
+                        if (BossNames.Any(name => enemy.name.StartsWith(name, System.StringComparison.Ordinal)))
+                            hasBoss = true;
+                        if (enemy.name.StartsWith("KySinhThienThach", System.StringComparison.Ordinal))
+                            meteorCount += (int)Get(spawn, "Count");
+                    }
+
+                    if (!hasBoss)
+                    {
+                        int min = isChapter1 ? 3 : 5;
+                        int max = isChapter1 ? 5 : 7;
+                        Assert.That(total, Is.InRange(min, max),
+                            $"{stage}/{label}: đợt quái thường phải trong khoảng {min}–{max} con");
+                    }
+
+                    int maxMeteor = stage == "1_1" && i == 0 ? 0 : 1;
+                    Assert.That(meteorCount, Is.LessThanOrEqualTo(maxMeteor),
+                        $"{stage}/{label}: Ký Sinh Thiên Thạch phải <= {maxMeteor} con");
+                }
+            });
+        }
+
+        private static void ForEachStageSpawner(System.Action<string, Component> check)
         {
             foreach (string stage in AllStages)
             {
@@ -268,15 +320,7 @@ namespace IronWasteland.Tests
                 {
                     Component spawner = FindInScene(scene, "IronWasteland.Stages.EnemySpawner");
                     Assert.That(spawner, Is.Not.Null, stage + ": thiếu EnemySpawner");
-
-                    foreach (object wave in Waves(spawner))
-                    {
-                        string label = (string)Get(wave, "Label");
-                        Assert.That((int)Get(wave, "ClusterSize"), Is.InRange(1, 6),
-                            $"{stage}/{label}: mỗi cụm tối đa 6 con");
-                        Assert.That((float)Get(wave, "ClusterInterval"), Is.GreaterThanOrEqualTo(3f),
-                            $"{stage}/{label}: hai cụm cách nhau ít nhất 3 giây");
-                    }
+                    check(stage, spawner);
                 }
                 finally
                 {
@@ -288,64 +332,104 @@ namespace IronWasteland.Tests
         [Test]
         public void Quai_thuong_mong_de_ha_trong_vai_phat()
         {
-            // Bảng cân bằng chốt với người dùng: HP ×0,3, giáp về 0–10, sát thương −25%.
-            var expected = new (float Hp, float Def, float Atk)[]
+            // Bảng cân bằng đợt 2: hạ thêm ~50% sát thương, giảm tốc độ dưới 3,4 m/s để kite được,
+            // kéo hồi máu Sao Đen về 28 và cân bằng luôn Ký Sinh nhúng trong Mặt Trời Đỏ.
+            var expected = new (float Hp, float Def, float Atk, float Speed)[]
             {
-                (30f, 0f, 112f),    // Ký Sinh Thiên Thạch
-                (130f, 9f, 97f),    // Kiến Lửa Khổng Lồ
-                (110f, 7f, 112f),   // Xén Nước
-                (115f, 10f, 135f),  // Quái Vật Đầm Lầy
-                (60f, 8f, 56f),     // Xạ Thủ Tinh Thể
-                (66f, 5f, 37f),     // Quái Vật Tinh Thạch
-                (75f, 3f, 26f),     // Tinh Linh Nghĩa Địa
-                (135f, 6f, 124f),   // Sao Đen
-                (115f, 8f, 82f),    // Nấm Độc Gai Thạch
-                (78f, 3f, 127f),    // Tinh Linh Sấm Sét Nhỏ
-                (80f, 10f, 11f),    // Mặt Trăng Đen
-                (216f, 12f, 180f),  // Mặt Trời Đỏ
+                (30f, 0f, 50f, 340f),    // Ký Sinh Thiên Thạch
+                (95f, 5f, 45f, 310f),    // Kiến Lửa Khổng Lồ
+                (85f, 5f, 50f, 340f),    // Xén Nước
+                (95f, 6f, 55f, 300f),    // Quái Vật Đầm Lầy
+                (50f, 4f, 28f, 280f),    // Xạ Thủ Tinh Thể
+                (55f, 3f, 9f, 280f),     // Quái Vật Thạch Anh
+                (60f, 2f, 14f, 240f),    // Tinh Linh Nghĩa Địa
+                (95f, 4f, 28f, 0f),      // Sao Đen
+                (85f, 5f, 35f, 0f),      // Nấm Độc Gai Thạch
+                (65f, 2f, 50f, 270f),    // Tinh Linh Sấm Sét Nhỏ
+                (65f, 5f, 8f, 290f),     // Mặt Trăng Đen
+                (160f, 8f, 80f, 80f),    // Mặt Trời Đỏ
             };
 
-            foreach (string stage in AllStages)
+            ForEachStageSpawner((stage, spawner) =>
             {
-                Scene scene = EditorSceneManager.OpenPreviewScene($"Assets/Scenes/Stage_{stage}.unity");
-                try
+                foreach (object wave in Waves(spawner))
                 {
-                    Component spawner = FindInScene(scene, "IronWasteland.Stages.EnemySpawner");
-                    foreach (object wave in Waves(spawner))
+                    foreach (object spawn in (IEnumerable)Get(wave, "Spawns"))
                     {
-                        foreach (object spawn in (IEnumerable)Get(wave, "Spawns"))
+                        Component enemy = (Component)Get(spawn, "Enemy");
+                        if (enemy == null) continue;
+
+                        // Boss không thuộc bảng cân bằng quái thường (giữ nguyên như bản gốc).
+                        if (BossNames.Any(name => enemy.name.StartsWith(name, System.StringComparison.Ordinal)))
+                            continue;
+
+                        object stats = Get(enemy, "Stats");
+
+                        int index = System.Array.FindIndex(PrefabNames, name => enemy.name.StartsWith(name, System.StringComparison.Ordinal));
+                        Assert.That(index, Is.GreaterThanOrEqualTo(0), $"{stage}: quái lạ '{enemy.name}'");
+                        var want = expected[index];
+
+                        Assert.That((float)Get(stats, "MaxHealth"), Is.EqualTo(want.Hp).Within(0.5f),
+                            $"{stage}/{enemy.name}: HP phải là {want.Hp}");
+                        Assert.That((float)Get(stats, "Defense"), Is.EqualTo(want.Def).Within(0.5f),
+                            $"{stage}/{enemy.name}: giáp phải là {want.Def}");
+                        Assert.That((float)Get(stats, "Attack"), Is.EqualTo(want.Atk).Within(0.5f),
+                            $"{stage}/{enemy.name}: sát thương phải là {want.Atk}");
+                        Assert.That((float)Get(stats, "MoveSpeed"), Is.EqualTo(want.Speed).Within(1f),
+                            $"{stage}/{enemy.name}: tốc độ phải là {want.Speed}");
+
+                        if (enemy.name.StartsWith("MatTroiDo", System.StringComparison.Ordinal))
                         {
-                            Component enemy = (Component)Get(spawn, "Enemy");
-                            if (enemy == null) continue;
-
-                            // Boss không thuộc bảng cân bằng quái thường (giữ nguyên như bản gốc).
-                            if (BossNames.Any(name => enemy.name.StartsWith(name, System.StringComparison.Ordinal)))
-                                continue;
-
-                            object stats = Get(enemy, "Stats");
-
-                            int index = System.Array.FindIndex(PrefabNames, name => enemy.name.StartsWith(name, System.StringComparison.Ordinal));
-                            Assert.That(index, Is.GreaterThanOrEqualTo(0), $"{stage}: quái lạ '{enemy.name}'");
-                            var want = expected[index];
-
-                            Assert.That((float)Get(stats, "MaxHealth"), Is.EqualTo(want.Hp).Within(0.5f),
-                                $"{stage}/{enemy.name}: HP phải là {want.Hp}");
-                            Assert.That((float)Get(stats, "Defense"), Is.EqualTo(want.Def).Within(0.5f),
-                                $"{stage}/{enemy.name}: giáp phải là {want.Def}");
-                            Assert.That((float)Get(stats, "Attack"), Is.EqualTo(want.Atk).Within(0.5f),
-                                $"{stage}/{enemy.name}: sát thương phải là {want.Atk}");
-
-                            // Yêu cầu của người dùng: quái chậm lại 25% so với tốc độ gốc.
-                            float slowSpeed = Mathf.Round(BaseMoveSpeeds[index] * 0.75f);
-                            Assert.That((float)Get(stats, "MoveSpeed"), Is.EqualTo(slowSpeed).Within(1f),
-                                $"{stage}/{enemy.name}: tốc độ phải giảm 25% còn {slowSpeed}");
+                            Component child = enemy.GetComponentsInChildren(GameType("Enemies.EnemyBrain"), true)
+                                .FirstOrDefault(b => b != enemy && b.name.StartsWith("KySinhThienThach", System.StringComparison.Ordinal));
+                            Assert.That(child, Is.Not.Null, $"{stage}/MatTroiDo: thiếu template Ký Sinh nhúng");
+                            object childStats = Get(child, "Stats");
+                            var meteor = expected[0];
+                            Assert.That((float)Get(childStats, "MaxHealth"), Is.EqualTo(meteor.Hp).Within(0.5f),
+                                "MatTroiDo/KySinhThienThach_Template: HP phải khớp Ký Sinh thường");
+                            Assert.That((float)Get(childStats, "Attack"), Is.EqualTo(meteor.Atk).Within(0.5f),
+                                "MatTroiDo/KySinhThienThach_Template: sát thương phải khớp Ký Sinh thường");
+                            Assert.That((float)Get(childStats, "MoveSpeed"), Is.EqualTo(meteor.Speed).Within(1f),
+                                "MatTroiDo/KySinhThienThach_Template: tốc độ phải khớp Ký Sinh thường");
                         }
                     }
                 }
-                finally
-                {
-                    EditorSceneManager.ClosePreviewScene(scene);
-                }
+            });
+        }
+
+        [Test]
+        public void Mac_dinh_choi_don_quai_sinh_ra_dung_mau_thiet_ke_khong_bi_nhan_doi_coop()
+        {
+            System.Type coopEntry = GameType("UI.CoopEntry");
+            PropertyInfo isCoopProp = coopEntry.GetProperty("IsCoop", BindingFlags.Static | BindingFlags.Public);
+            Assert.That((bool)isCoopProp.GetValue(null), Is.False,
+                "CoopEntry.IsCoop phải mặc định là false (MatchMode.Single) để chơi đơn không bị nhân đôi máu quái");
+
+            GameObject host = new GameObject("TestSpawnerHost");
+            try
+            {
+                Component spawner = host.AddComponent(GameType("Stages.EnemySpawner"));
+                GameObject prefabGo = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                    "Assets/Prefabs/Enemies/Normal/MatTrangDen.prefab");
+                Assert.That(prefabGo, Is.Not.Null, "Thiếu prefab MatTrangDen");
+                Component prefabBrain = prefabGo.GetComponent(GameType("Enemies.EnemyBrain"));
+                float designedHp = (float)Get(Get(prefabBrain, "Stats"), "MaxHealth");
+
+                MethodInfo spawnMethod = spawner.GetType().GetMethod("Spawn", BindingFlags.Instance | BindingFlags.Public);
+                Component soloEnemy = (Component)spawnMethod.Invoke(spawner, new object[] { prefabBrain, Vector2.zero, 1f });
+                Assert.That(soloEnemy, Is.Not.Null, "Spawner không sinh được quái ở chế độ đơn");
+                Assert.That((float)Get(soloEnemy, "MaxHealth"), Is.EqualTo(designedHp).Within(0.1f),
+                    "Chơi đơn phải sinh quái đúng máu thiết kế (không bị x2)");
+
+                spawner.GetType().GetProperty("CoopMode", BindingFlags.Instance | BindingFlags.Public).SetValue(spawner, true);
+                Component coopEnemy = (Component)spawnMethod.Invoke(spawner, new object[] { prefabBrain, Vector2.zero, 1f });
+                Assert.That(coopEnemy, Is.Not.Null, "Spawner không sinh được quái ở chế độ Co-op");
+                Assert.That((float)Get(coopEnemy, "MaxHealth"), Is.EqualTo(designedHp * 2f).Within(0.1f),
+                    "Chế độ Co-op phải nhân đôi máu quái");
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
             }
         }
 
@@ -359,14 +443,6 @@ namespace IronWasteland.Tests
             "KySinhThienThach", "KIenLuaKhongLo", "XenNuoc", "QuaiVatDamLay", "XaThuTinhThe",
             "QuaiVatTinhThach", "TinhLinhNghiaDia", "SaoDen", "NamDocGaiThach", "TinhLinhSamSetNho",
             "MatTrangDen", "MatTroiDo",
-        };
-
-        /// <summary>Tốc độ gốc (thang thô, /100 ra m/s) trước khi giảm 25% — đúng thứ tự PrefabNames.</summary>
-        private static readonly float[] BaseMoveSpeeds =
-        {
-            600f, 550f, 600f, 550f, 500f,
-            500f, 400f, 0f, 0f, 450f,
-            500f, 125f,
         };
 
         private static System.Type GameType(string name) => System.Type.GetType($"IronWasteland.{name}, Assembly-CSharp", true);

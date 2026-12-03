@@ -238,6 +238,10 @@ namespace IronWasteland.UI
         [Tooltip("Vùng bấm nút BẮT ĐẦU CHIẾN ĐẤU.")]
         private Rect m_StartArea = new Rect(1293f, 939f, 536f, 136f);
 
+        [SerializeField]
+        [Tooltip("Vùng bấm thẻ xe tăng ra trận để mở kho xe (Garage).")]
+        private Rect m_TankArea = new Rect(1293f, 695f, 536f, 232f);
+
         [Header("Scene đích")]
         [SerializeField]
         [Tooltip("Tên scene quay lại khi bấm QUAY LẠI hoặc Escape.")]
@@ -250,6 +254,10 @@ namespace IronWasteland.UI
         [SerializeField]
         [Tooltip("Tên scene PHÒNG LAN mở khi bấm CHƠI LAN.")]
         private string m_CoopLobbySceneName = "CoopLobby";
+
+        [SerializeField]
+        [Tooltip("Tên scene kho xe mở khi bấm vào thẻ xe tăng ra trận.")]
+        private string m_GarageSceneName = "Garage";
 
         private const float DesignHeight = 1080f;
 
@@ -386,6 +394,14 @@ namespace IronWasteland.UI
         {
             ApplyMode(MatchMode.Coop);
             //EnterCoopLobby();
+        }
+
+        /// <summary>Vùng thẻ xe tăng ra trận gọi vào đây để vào kho xe chọn/nâng cấp xe.</summary>
+        public void PressTank()
+        {
+            GarageFlow.OpenedFromLobby = false;
+            GarageFlow.ReturnSceneName = "StageSelect";
+            LoadScene(m_GarageSceneName);
         }
 
         /// <summary>Thẻ ải gọi vào đây kèm chỉ số; ải còn khoá thì bỏ qua.</summary>

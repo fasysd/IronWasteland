@@ -1,5 +1,6 @@
 using IronWasteland.Net;
 using IronWasteland.Stages;
+using UnityEngine;
 
 namespace IronWasteland.UI
 {
@@ -9,8 +10,8 @@ namespace IronWasteland.UI
     /// </summary>
     public static class CoopEntry
     {
-        /// <summary>Chế độ người chơi đã chọn ở màn chọn ải.</summary>
-        public static MatchMode Mode = MatchMode.Coop;
+        /// <summary>Chế độ người chơi đã chọn ở màn chọn ải (mặc định chơi đơn để không tự nhân đôi máu quái).</summary>
+        public static MatchMode Mode = MatchMode.Single;
 
         /// <summary>Mã ải đang chọn (ví dụ 1-2).</summary>
         public static string StageCode = "1-2";
@@ -26,5 +27,12 @@ namespace IronWasteland.UI
 
         /// <summary>Kiểm tra nhanh xem có phải đang ở chế độ Co-op hay không.</summary>
         public static bool IsCoop => Mode == MatchMode.Coop;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetDefaults()
+        {
+            Mode = MatchMode.Single;
+            OpenLobby = false;
+        }
     }
 }

@@ -138,6 +138,25 @@ namespace IronWasteland.Tests
         }
 
         [Test]
+        public void GarageFlow_luu_va_tra_scene_quay_lai_khi_mo_tu_StageSelect()
+        {
+            System.Type flowType = System.Type.GetType("IronWasteland.UI.GarageFlow, Assembly-CSharp", true);
+            var returnProp = flowType.GetProperty("ReturnSceneName", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
+            var consumeMethod = flowType.GetMethod("ConsumeReturnScene", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
+
+            Assert.That(returnProp, Is.Not.Null, "GarageFlow phải có thuộc tính ReturnSceneName");
+            Assert.That(consumeMethod, Is.Not.Null, "GarageFlow phải có hàm ConsumeReturnScene");
+
+            returnProp.SetValue(null, null);
+            Assert.That(consumeMethod.Invoke(null, new object[] { "MainMenu" }), Is.EqualTo("MainMenu"));
+
+            returnProp.SetValue(null, "StageSelect");
+            Assert.That(consumeMethod.Invoke(null, new object[] { "MainMenu" }), Is.EqualTo("StageSelect"));
+            Assert.That(consumeMethod.Invoke(null, new object[] { "MainMenu" }), Is.EqualTo("MainMenu"),
+                "Sau khi quay lại phải xoá ReturnSceneName để lần vào Garage từ MainMenu không bị kẹt");
+        }
+
+        [Test]
         public void StageSelect_cac_vung_bam_la_button_dung_rect()
         {
             Scene scene = OpenScene("Assets/Scenes/StageSelect.unity");
@@ -147,7 +166,7 @@ namespace IronWasteland.Tests
 
             Assert.That(FindInScene<EventSystem>(scene), Is.Not.Null, "Scene thiếu EventSystem");
             Assert.That(canvas.GetComponent<GraphicRaycaster>(), Is.Not.Null, "Canvas thiếu GraphicRaycaster");
-            Assert.That(FindAllInScene<Button>(scene).FindAll(b => b.transform.IsChildOf(root)).Count, Is.EqualTo(13), "Số Button của màn chọn ải");
+            Assert.That(FindAllInScene<Button>(scene).FindAll(b => b.transform.IsChildOf(root)).Count, Is.EqualTo(14), "Số Button của màn chọn ải");
 
             TextMeshProUGUI modeCoop = FindByName<TextMeshProUGUI>(root, "TextModeCoop");
             Assert.That(modeCoop, Is.Not.Null, "Thiếu nhãn chế độ coop");
@@ -161,6 +180,9 @@ namespace IronWasteland.Tests
                 if (lobbyScene == null) continue;
                 foundController = true;
                 Assert.That(lobbyScene.stringValue, Is.EqualTo("CoopLobby"), "CHƠI LAN phải mở scene CoopLobby");
+                SerializedProperty garageScene = serialized.FindProperty("m_GarageSceneName");
+                Assert.That(garageScene, Is.Not.Null, "Thiếu trường m_GarageSceneName trên StageSelectController");
+                Assert.That(garageScene.stringValue, Is.EqualTo("Garage"), "Bấm vùng xe tăng phải mở scene Garage");
             }
 
             Assert.That(foundController, Is.True, "Thiếu StageSelectController trên canvas");
@@ -169,6 +191,7 @@ namespace IronWasteland.Tests
             AssertZone(root, "HitStart", 1293f, 939f, 536f, 136f, "PressStart");
             AssertZone(root, "HitModeSingle", 1295f, 472f, 253f, 48f, "PressModeSingle");
             AssertZone(root, "HitModeCoop", 1565f, 472f, 265f, 48f, "PressModeCoop");
+            AssertZone(root, "HitTank", 1293f, 695f, 536f, 232f, "PressTank");
 
             float[] cards =
             {

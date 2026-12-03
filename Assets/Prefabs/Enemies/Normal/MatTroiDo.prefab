@@ -142,10 +142,10 @@ MonoBehaviour:
   model: {fileID: 8448639190714170460}
   displayName: KySinhThienThach
   stats:
-    Attack: 150
+    Attack: 50
     Defense: 0
-    MaxHealth: 100
-    MoveSpeed: 94
+    MaxHealth: 30
+    MoveSpeed: 340
   currentHealth: 0
   radiusA: 1.8
   radiusB: 1.8
@@ -1023,10 +1023,10 @@ MonoBehaviour:
   model: {fileID: 5093897849060831660}
   displayName: MatTroiDo
   stats:
-    Attack: 180
-    Defense: 12
-    MaxHealth: 216
-    MoveSpeed: 0
+    Attack: 80
+    Defense: 8
+    MaxHealth: 160
+    MoveSpeed: 80
   currentHealth: 0
   anchorPointD: {x: 0, y: 0}
   autoSetAnchorDFromSpawnPosition: 1

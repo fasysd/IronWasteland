@@ -180,10 +180,10 @@ MonoBehaviour:
   model: {fileID: 2061590832746270502}
   displayName: TinhLinhNghiaDia
   stats:
-    Attack: 26
-    Defense: 3
-    MaxHealth: 75
-    MoveSpeed: 300
+    Attack: 14
+    Defense: 2
+    MaxHealth: 60
+    MoveSpeed: 240
   currentHealth: 0
   loopMode: 0
   waypoints:

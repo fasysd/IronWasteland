@@ -2066,14 +2066,14 @@ MonoBehaviour:
     StartAfterTargetDestroyed: 
     Spawns:
     - Enemy: {fileID: 3360813821543528772, guid: 97e171ca3a01b3d40a49e4a3727b3bae, type: 3}
-      Count: 15
+      Count: 4
       SpeedMultiplier: 1
       ZoneId: A
     - Enemy: {fileID: 805287383237241067, guid: dd67fd1da0bc9f34eb67cc48121a0809, type: 3}
-      Count: 10
+      Count: 3
       SpeedMultiplier: 1
       ZoneId: B
-    ClusterSize: 5
+    ClusterSize: 4
     ClusterInterval: 4
   - Label: "Giai \u0111o\u1EA1n 2 - T\u1EED Th\u1EA7n Nguy\xEAn T\u1ED1"
     StartTime: 0
@@ -2084,7 +2084,7 @@ MonoBehaviour:
       Count: 1
       SpeedMultiplier: 1
       ZoneId: Khu2_A
-    ClusterSize: 5
+    ClusterSize: 4
     ClusterInterval: 4
   - Label: "Giai \u0111o\u1EA1n 3 - b\xE1o \u0111\u1ED9ng"
     StartTime: 0
@@ -2092,18 +2092,18 @@ MonoBehaviour:
     StartAfterTargetDestroyed: boss
     Spawns:
     - Enemy: {fileID: 1425397517199936490, guid: 77900bee80658ae47b33d0cbc8e38e67, type: 3}
-      Count: 8
+      Count: 2
       SpeedMultiplier: 1
       ZoneId: Khu2_A
     - Enemy: {fileID: 1178018034635242686, guid: b6ed689b45e5ea9459d4f520cf9423c8, type: 3}
-      Count: 4
+      Count: 1
       SpeedMultiplier: 1
       ZoneId: Khu2_B
     - Enemy: {fileID: 2837244264739505214, guid: fa914b93d15fd4d41920d832034cf707, type: 3}
-      Count: 8
+      Count: 3
       SpeedMultiplier: 1
       ZoneId: Khu2_A
-    ClusterSize: 5
+    ClusterSize: 4
     ClusterInterval: 4
   - Label: "Giai \u0111o\u1EA1n 4 - The2Face"
     StartTime: 25
@@ -2114,14 +2114,14 @@ MonoBehaviour:
       Count: 1
       SpeedMultiplier: 1
       ZoneId: Khu2_B
-    ClusterSize: 5
+    ClusterSize: 4
     ClusterInterval: 4
   spawnZones:
   - {fileID: 1183980472}
   - {fileID: 1740843148}
   - {fileID: 859609780}
   - {fileID: 2010901566}
-  maxAlive: 16
+  maxAlive: 12
   container: {fileID: 0}
   coopMode: 0
   logEvents: 1

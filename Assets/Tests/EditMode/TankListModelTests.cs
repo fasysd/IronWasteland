@@ -52,5 +52,51 @@ namespace IronWasteland.Tests
 
             Assert.That(rows[0].BarFraction, Is.EqualTo(0.5f).Within(0.0001f));
         }
+
+        [Test]
+        public void Mo_khoa_xe_theo_ai_len_cap_1_va_nang_cap_duoc()
+        {
+            System.Type saveType = System.Type.GetType("IronWasteland.Save.SaveSystem, Assembly-CSharp", true);
+            object save = saveType.GetProperty("Instance", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static).GetValue(null);
+            var pathField = saveType.GetField("m_GameDataPath", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var dataProp = saveType.GetProperty("Data", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+
+            string originalPath = (string)pathField.GetValue(save);
+            object originalData = dataProp.GetValue(save);
+            string tempPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "iw_tank_unlock_" + System.Guid.NewGuid().ToString("N") + ".json");
+
+            try
+            {
+                pathField.SetValue(save, tempPath);
+                saveType.GetMethod("ResetAll").Invoke(save, null);
+
+                var getLevel = saveType.GetMethod("GetTankLevel");
+                var markCleared = saveType.GetMethod("MarkCleared");
+                var upgradeTank = saveType.GetMethod("UpgradeTank");
+
+                Assert.That((int)getLevel.Invoke(save, new object[] { 2 }), Is.EqualTo(0), "BlackShadow chưa mở phải ở cấp 0");
+
+                // Vượt ải 1-2 mở khoá BlackShadow (index 2) và thưởng 50 ngọc.
+                markCleared.Invoke(save, new object[] { "1-2", 50, 60f, "1-3" });
+                Assert.That((int)getLevel.Invoke(save, new object[] { 2 }), Is.EqualTo(1),
+                    "Sau khi mở khoá BlackShadow phải ở cấp 1 chứ không bị kẹt cấp 0");
+
+                bool upgraded = (bool)upgradeTank.Invoke(save, new object[] { 2 });
+                Assert.That(upgraded, Is.True, "Xe vừa mở khoá phải nâng cấp được ngay khi đủ ngọc");
+                Assert.That((int)getLevel.Invoke(save, new object[] { 2 }), Is.EqualTo(2), "Cấp phải tăng lên 2 sau khi nâng cấp");
+
+                // Kiểm tra save cũ đã vượt 1-3 nhưng Leviathan (index 3) bị lưu cấp 0 vẫn tự nâng về cấp 1.
+                markCleared.Invoke(save, new object[] { "1-3", 0, 60f, "1-4" });
+                saveType.GetMethod("SetTankLevel").Invoke(save, new object[] { 3, 0 });
+                Assert.That((int)getLevel.Invoke(save, new object[] { 3 }), Is.EqualTo(1),
+                    "Save cũ có xe đã mở nhưng level 0 phải tự phục hồi về cấp 1");
+            }
+            finally
+            {
+                pathField.SetValue(save, originalPath);
+                dataProp.SetValue(save, originalData);
+                if (System.IO.File.Exists(tempPath)) System.IO.File.Delete(tempPath);
+            }
+        }
     }
 }

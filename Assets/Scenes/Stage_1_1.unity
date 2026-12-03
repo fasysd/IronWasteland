@@ -700,11 +700,11 @@ MonoBehaviour:
   definition: {fileID: 11400000, guid: 4d91715cdf7e58e409a054b7d2fbd00f, type: 2}
   gameController: {fileID: 1241495291}
   spawner: {fileID: 1493952789}
-  killTarget: 40
+  killTarget: 14
   timeLimitSeconds: 135
   objectives:
   - Type: 0
-    Count: 40
+    Count: 14
     Duration: 0
     Distance: 0
     TargetId: 
@@ -2029,47 +2029,59 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Stages.EnemySpawner
   waves:
-  - Label: "\u0110\u1EE3t 1 - K\xFD sinh thi\xEAn th\u1EA1ch"
+  - Label: "\u0110\u1EE3t 1 - M\u1EB7t Tr\u0103ng \u0110en"
     StartTime: 0
     StartRadar: {fileID: 0}
     StartAfterTargetDestroyed: 
     Spawns:
-    - Enemy: {fileID: 5345802734854479554, guid: 3711aff292a921a45b967cf563d9f278, type: 3}
-      Count: 15
+    - Enemy: {fileID: 8420907976510360087, guid: dd03dff10e04c7847a6ca5bc5d1dae1d, type: 3}
+      Count: 4
       SpeedMultiplier: 1
       ZoneId: Khu1
-    ClusterSize: 5
+    ClusterSize: 4
     ClusterInterval: 4
-  - Label: "\u0110\u1EE3t 2 - K\xFD sinh v\xE0 M\u1EB7t Tr\u0103ng \u0110en"
+  - Label: "\u0110\u1EE3t 2 - H\u1ED7n h\u1EE3p tinh th\u1EC3"
     StartTime: 0
     StartRadar: {fileID: 0}
     StartAfterTargetDestroyed: 
     Spawns:
-    - Enemy: {fileID: 5345802734854479554, guid: 3711aff292a921a45b967cf563d9f278, type: 3}
-      Count: 15
-      SpeedMultiplier: 1
-      ZoneId: Khu2
     - Enemy: {fileID: 8420907976510360087, guid: dd03dff10e04c7847a6ca5bc5d1dae1d, type: 3}
-      Count: 5
+      Count: 2
       SpeedMultiplier: 1
       ZoneId: Khu2
-    ClusterSize: 5
+    - Enemy: {fileID: 3897099387530954697, guid: 3d7a3d53f4ad62449ad228d3ead96c34, type: 3}
+      Count: 2
+      SpeedMultiplier: 1
+      ZoneId: Khu2
+    - Enemy: {fileID: 5345802734854479554, guid: 3711aff292a921a45b967cf563d9f278, type: 3}
+      Count: 1
+      SpeedMultiplier: 1
+      ZoneId: Khu2
+    ClusterSize: 4
     ClusterInterval: 4
-  - Label: "\u0110\u1EE3t 3 - K\xFD sinh c\xF2n l\u1EA1i"
+  - Label: "\u0110\u1EE3t 3 - T\u1ED5ng c\xF4ng k\xEDch"
     StartTime: 30
     StartRadar: {fileID: 0}
     StartAfterTargetDestroyed: 
     Spawns:
-    - Enemy: {fileID: 5345802734854479554, guid: 3711aff292a921a45b967cf563d9f278, type: 3}
-      Count: 10
+    - Enemy: {fileID: 3897099387530954697, guid: 3d7a3d53f4ad62449ad228d3ead96c34, type: 3}
+      Count: 2
       SpeedMultiplier: 1
       ZoneId: Khu2
-    ClusterSize: 5
+    - Enemy: {fileID: 6438814824446025724, guid: 56632388536e92747835f0a208002653, type: 3}
+      Count: 2
+      SpeedMultiplier: 1
+      ZoneId: Khu2
+    - Enemy: {fileID: 5345802734854479554, guid: 3711aff292a921a45b967cf563d9f278, type: 3}
+      Count: 1
+      SpeedMultiplier: 1
+      ZoneId: Khu2
+    ClusterSize: 4
     ClusterInterval: 4
   spawnZones:
   - {fileID: 1183980472}
   - {fileID: 1743753094}
-  maxAlive: 16
+  maxAlive: 10
   container: {fileID: 0}
   coopMode: 0
   logEvents: 1
