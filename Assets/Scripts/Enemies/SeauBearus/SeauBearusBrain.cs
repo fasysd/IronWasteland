@@ -243,6 +243,7 @@ namespace IronWasteland.Enemies
         private Vector2 m_BurstCenter;
         private Coroutine m_RoarRoutine;
         private Coroutine m_FireConeRoutine;
+        private Vector2 m_SpawnPosition;
         private readonly List<BlackMoonRunner> m_ActiveMoons = new List<BlackMoonRunner>();
 
         public bool IsRedShieldActive => m_RedShieldActive;
@@ -258,6 +259,7 @@ namespace IronWasteland.Enemies
             base.Awake();
 
             m_Rigidbody = GetComponent<Rigidbody2D>();
+            m_SpawnPosition = transform.position;
             if (m_Rigidbody != null)
             {
                 m_Rigidbody.bodyType = RigidbodyType2D.Kinematic;
@@ -298,7 +300,8 @@ namespace IronWasteland.Enemies
             m_SparkTimer = 0f;
             m_CurrentTarget = null;
             m_DesiredVelocity = Vector2.zero;
-            m_BurstCenter = arenaCenter;
+            m_SpawnPosition = transform.position;
+            m_BurstCenter = m_SpawnPosition;
 
             if (m_RoarRoutine != null)
             {
@@ -1274,8 +1277,7 @@ namespace IronWasteland.Enemies
 
         private Vector2 ResolveArenaCenter()
         {
-            StageManager stageManager = FindAnyObjectByType<StageManager>();
-            return stageManager != null ? stageManager.ArenaCenter : arenaCenter;
+            return m_SpawnPosition;
         }
 
         #endregion

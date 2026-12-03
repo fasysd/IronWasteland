@@ -180,6 +180,7 @@ namespace IronWasteland.Enemies.The2Face
         private EnemyStats m_BaseStats;
         private Rigidbody2D m_Rigidbody;
         private Vector2 m_DesiredVelocity;
+        private Vector2 m_SpawnPosition;
         private TankBrain m_CurrentTarget;
 
         private float m_AuraTimer;
@@ -222,6 +223,7 @@ namespace IronWasteland.Enemies.The2Face
             base.Awake();
 
             m_Rigidbody = GetComponent<Rigidbody2D>();
+            m_SpawnPosition = transform.position;
             CaptureBaseStats();
             FitVisual(auraVisual, auraVisualDiameter);
             if (shieldVisual != null) m_ShieldBaseScale = shieldVisual.transform.localScale;
@@ -234,6 +236,8 @@ namespace IronWasteland.Enemies.The2Face
         {
             base.Initialize(overrideStats);
 
+            m_SpawnPosition = transform.position;
+            m_ArenaCenter = m_SpawnPosition;
             CaptureBaseStats();
             m_ShieldTimer = shieldInterval;
             m_TuNhietTimer = 0f;
@@ -1160,8 +1164,7 @@ namespace IronWasteland.Enemies.The2Face
 
         private Vector2 ResolveArenaCenter()
         {
-            StageManager stageManager = FindAnyObjectByType<StageManager>();
-            return stageManager != null ? stageManager.ArenaCenter : arenaCenter;
+            return m_SpawnPosition;
         }
 
         #endregion
