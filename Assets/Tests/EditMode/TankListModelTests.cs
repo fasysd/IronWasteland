@@ -98,5 +98,30 @@ namespace IronWasteland.Tests
                 if (System.IO.File.Exists(tempPath)) System.IO.File.Delete(tempPath);
             }
         }
+
+        [Test]
+        public void Chi_so_cap_90_cua_RedNova_va_BlackShadow_khop_GDD()
+        {
+            var redNova = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.ScriptableObject>(
+                "Assets/Prefabs/Tanks/RedNova/RedNova.asset");
+            var blackShadow = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.ScriptableObject>(
+                "Assets/Prefabs/Tanks/BlackShadow/BlackShadow.asset");
+
+            Assert.That(redNova, Is.Not.Null, "Thiếu asset RedNova");
+            Assert.That(blackShadow, Is.Not.Null, "Thiếu asset BlackShadow");
+
+            var getStats = redNova.GetType().GetMethod("GetStatsForLevel",
+                System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+            object redL90 = getStats.Invoke(redNova, new object[] { 90 });
+            object blackL90 = getStats.Invoke(blackShadow, new object[] { 90 });
+
+            System.Type statsType = redL90.GetType();
+            Assert.That((float)statsType.GetField("Attack").GetValue(redL90), Is.EqualTo(95f).Within(0.1f),
+                "RedNova cấp 90 phải có Attack = 95 (không dính giá trị debug 999)");
+            Assert.That((float)statsType.GetField("MaxHealth").GetValue(redL90), Is.EqualTo(3200f).Within(0.1f),
+                "RedNova cấp 90 phải có MaxHealth = 3200 (không dính giá trị debug 9999999)");
+            Assert.That((float)statsType.GetField("MoveSpeed").GetValue(blackL90), Is.EqualTo(550f).Within(0.1f),
+                "BlackShadow cấp 90 phải có MoveSpeed = 550 theo GDD");
+        }
     }
 }

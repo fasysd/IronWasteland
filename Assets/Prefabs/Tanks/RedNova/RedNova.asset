@@ -40,11 +40,11 @@ MonoBehaviour:
     MoveSpeed: 450
     CooldownReduction: 0
   baseStatsLevel90:
-    Attack: 999
+    Attack: 95
     Defense: 15
     DamageRate: 0.15
     ArmorPenetration: 0.25
-    MaxHealth: 9999999
+    MaxHealth: 3200
     MaxEnergy: 300
     MoveSpeed: 450
     CooldownReduction: 0
