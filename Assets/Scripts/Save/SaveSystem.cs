@@ -493,6 +493,7 @@ namespace IronWasteland.Save
             if (gems > 0)
                 Data.Gems += gems;
 
+            EnsureTanksInitialized();
             SaveGameData();
         }
 
@@ -573,20 +574,33 @@ namespace IronWasteland.Save
             SaveGameData();
         }
 
+        private static readonly string[] DefaultTankIds =
+        {
+            "WallTitan", "RedNova", "BlackShadow", "Leviathan", "WaterB", "GreenFox"
+        };
+
+        /// <summary>Mã ải cần vượt để mở khoá tương ứng với từng xe (trống = mở sẵn).</summary>
+        private static readonly string[] TankUnlockStageCodes =
+        {
+            "", "", "1-2", "1-3", "2-1", "2-3"
+        };
+
         private void EnsureTanksInitialized()
         {
             if (Data == null) Data = CreateDefaultGameData();
             if (Data.Tanks == null) Data.Tanks = new List<TankSaveData>();
 
-            string[] tankIds = { "WallTitan", "RedNova", "BlackShadow", "Leviathan", "WaterB", "GreenFox" };
-            for (int i = 0; i < tankIds.Length; i++)
+            for (int i = 0; i < DefaultTankIds.Length; i++)
             {
+                bool unlocked = string.IsNullOrEmpty(TankUnlockStageCodes[i])
+                    || (Data.StageProgress != null && Data.StageProgress.IsCleared(TankUnlockStageCodes[i]));
+
                 if (i >= Data.Tanks.Count)
                 {
                     Data.Tanks.Add(new TankSaveData
                     {
-                        TankId = tankIds[i],
-                        Level = 1,
+                        TankId = DefaultTankIds[i],
+                        Level = unlocked ? TankDefinition.MinLevel : 0,
                         EquippedAccessoryIndex = -1,
                         OptionSkill1 = 0,
                         OptionSkill2 = 0
@@ -594,7 +608,11 @@ namespace IronWasteland.Save
                 }
                 else
                 {
-                    Data.Tanks[i].TankId = tankIds[i];
+                    Data.Tanks[i].TankId = DefaultTankIds[i];
+                    if (unlocked && Data.Tanks[i].Level < TankDefinition.MinLevel)
+                    {
+                        Data.Tanks[i].Level = TankDefinition.MinLevel;
+                    }
                 }
             }
         }

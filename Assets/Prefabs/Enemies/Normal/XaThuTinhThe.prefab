@@ -462,10 +462,10 @@ MonoBehaviour:
   model: {fileID: 3189293709036001437}
   displayName: XaThuTinhThe
   stats:
-    Attack: 56
-    Defense: 8
-    MaxHealth: 60
-    MoveSpeed: 375
+    Attack: 28
+    Defense: 4
+    MaxHealth: 50
+    MoveSpeed: 280
   currentHealth: 0
   anchorPointD: {x: 0, y: 0}
   autoSetAnchorDFromSpawnPosition: 1

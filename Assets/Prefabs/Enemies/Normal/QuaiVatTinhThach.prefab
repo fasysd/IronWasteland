@@ -148,10 +148,10 @@ MonoBehaviour:
   model: {fileID: 6714497270518856939}
   displayName: QuaiVatTinhThach
   stats:
-    Attack: 37
-    Defense: 5
-    MaxHealth: 66
-    MoveSpeed: 375
+    Attack: 9
+    Defense: 3
+    MaxHealth: 55
+    MoveSpeed: 280
   currentHealth: 0
   anchorPointD: {x: 0, y: 0}
   autoSetAnchorDFromSpawnPosition: 1

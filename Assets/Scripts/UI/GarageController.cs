@@ -858,7 +858,7 @@ namespace IronWasteland.UI
                 return;
             }
 
-            LoadScene(m_BackSceneName);
+            LoadScene(GarageFlow.ConsumeReturnScene(m_BackSceneName));
         }
 
         /// <summary>XÁC NHẬN RA TRẬN chỉ chốt xe đang chọn rồi quay về Main Menu.</summary>

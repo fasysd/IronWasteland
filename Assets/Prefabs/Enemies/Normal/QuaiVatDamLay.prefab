@@ -56,10 +56,10 @@ MonoBehaviour:
   model: {fileID: 4402753513937810429}
   displayName: QuaiVatDamLay
   stats:
-    Attack: 135
-    Defense: 10
-    MaxHealth: 115
-    MoveSpeed: 412
+    Attack: 55
+    Defense: 6
+    MaxHealth: 95
+    MoveSpeed: 300
   currentHealth: 0
   anchorPointD: {x: 0, y: 0}
   autoSetAnchorDFromSpawnPosition: 1

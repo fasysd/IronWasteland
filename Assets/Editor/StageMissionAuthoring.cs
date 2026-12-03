@@ -73,28 +73,48 @@ namespace IronWasteland.EditorTools
         }
 
         /// <summary>
-        /// Bảng cân bằng hạ độ khó: HP ×0,3, giáp về 0–10, sát thương −25%.
+        /// Bảng cân bằng hạ độ khó đợt 2: hạ thêm ~50% sát thương, giảm tốc độ dưới 3,4 m/s,
+        /// kéo hồi máu Sao Đen về 28 và đồng bộ Ký Sinh nhúng trong Mặt Trời Đỏ.
         /// Không đụng boss và công trình 1.500 HP.
         /// </summary>
         private static readonly TrashBalance[] TrashBalanceTable =
         {
-            new TrashBalance { Prefab = "KySinhThienThach",   Hp = 30f,  Defense = 0f,  Attack = 112f, MoveSpeed = 450f },
-            new TrashBalance { Prefab = "KIenLuaKhongLo",     Hp = 130f, Defense = 9f,  Attack = 97f,  MoveSpeed = 412f },
-            new TrashBalance { Prefab = "XenNuoc",            Hp = 110f, Defense = 7f,  Attack = 112f, MoveSpeed = 450f },
-            new TrashBalance { Prefab = "QuaiVatDamLay",      Hp = 115f, Defense = 10f, Attack = 135f, MoveSpeed = 412f },
-            new TrashBalance { Prefab = "XaThuTinhThe",       Hp = 60f,  Defense = 8f,  Attack = 56f,  MoveSpeed = 375f },
-            new TrashBalance { Prefab = "QuaiVatTinhThach",   Hp = 66f,  Defense = 5f,  Attack = 37f,  MoveSpeed = 375f },
-            new TrashBalance { Prefab = "TinhLinhNghiaDia",   Hp = 75f,  Defense = 3f,  Attack = 26f,  MoveSpeed = 300f },
-            new TrashBalance { Prefab = "SaoDen",             Hp = 135f, Defense = 6f,  Attack = 124f, MoveSpeed = 0f },
-            new TrashBalance { Prefab = "NamDocGaiThach",     Hp = 115f, Defense = 8f,  Attack = 82f,  MoveSpeed = 0f },
-            new TrashBalance { Prefab = "TinhLinhSamSetNho",  Hp = 78f,  Defense = 3f,  Attack = 127f, MoveSpeed = 338f },
-            new TrashBalance { Prefab = "MatTrangDen",        Hp = 80f,  Defense = 10f, Attack = 11f,  MoveSpeed = 375f },
-            new TrashBalance { Prefab = "MatTroiDo",          Hp = 216f, Defense = 12f, Attack = 180f, MoveSpeed = 94f },
+            new TrashBalance { Prefab = "KySinhThienThach",   Hp = 30f,  Defense = 0f, Attack = 50f, MoveSpeed = 340f },
+            new TrashBalance { Prefab = "KIenLuaKhongLo",     Hp = 95f,  Defense = 5f, Attack = 45f, MoveSpeed = 310f },
+            new TrashBalance { Prefab = "XenNuoc",            Hp = 85f,  Defense = 5f, Attack = 50f, MoveSpeed = 340f },
+            new TrashBalance { Prefab = "QuaiVatDamLay",      Hp = 95f,  Defense = 6f, Attack = 55f, MoveSpeed = 300f },
+            new TrashBalance { Prefab = "XaThuTinhThe",       Hp = 50f,  Defense = 4f, Attack = 28f, MoveSpeed = 280f },
+            new TrashBalance { Prefab = "QuaiVatTinhThach",   Hp = 55f,  Defense = 3f, Attack = 9f,  MoveSpeed = 280f },
+            new TrashBalance { Prefab = "TinhLinhNghiaDia",   Hp = 60f,  Defense = 2f, Attack = 14f, MoveSpeed = 240f },
+            new TrashBalance { Prefab = "SaoDen",             Hp = 95f,  Defense = 4f, Attack = 28f, MoveSpeed = 0f },
+            new TrashBalance { Prefab = "NamDocGaiThach",     Hp = 85f,  Defense = 5f, Attack = 35f, MoveSpeed = 0f },
+            new TrashBalance { Prefab = "TinhLinhSamSetNho",  Hp = 65f,  Defense = 2f, Attack = 50f, MoveSpeed = 270f },
+            new TrashBalance { Prefab = "MatTrangDen",        Hp = 65f,  Defense = 5f, Attack = 8f,  MoveSpeed = 290f },
+            new TrashBalance { Prefab = "MatTroiDo",          Hp = 160f, Defense = 8f, Attack = 80f, MoveSpeed = 80f },
         };
+
+        private static bool ApplyTrashBalance(EnemyBrain brain, TrashBalance balance, string label)
+        {
+            SerializedObject so = new SerializedObject(brain);
+            SerializedProperty stats = so.FindProperty("stats");
+            if (stats == null)
+            {
+                Debug.LogError($"[StageMissionAuthoring] {label}: EnemyBrain không có field 'stats'");
+                return false;
+            }
+
+            stats.FindPropertyRelative("MaxHealth").floatValue = balance.Hp;
+            stats.FindPropertyRelative("Defense").floatValue = balance.Defense;
+            stats.FindPropertyRelative("Attack").floatValue = balance.Attack;
+            stats.FindPropertyRelative("MoveSpeed").floatValue = balance.MoveSpeed;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return true;
+        }
 
         [MenuItem("Iron Wasteland/Stages/Hạ độ khó quái thường (12 prefab)")]
         public static void RebalanceTrashEnemies()
         {
+            TrashBalance meteorBalance = TrashBalanceTable.First(entry => entry.Prefab == "KySinhThienThach");
             int changed = 0;
             foreach (TrashBalance balance in TrashBalanceTable)
             {
@@ -115,21 +135,18 @@ namespace IronWasteland.EditorTools
                         continue;
                     }
 
-                    SerializedObject so = new SerializedObject(brain);
-                    SerializedProperty stats = so.FindProperty("stats");
-                    if (stats == null)
+                    if (!ApplyTrashBalance(brain, balance, balance.Prefab)) continue;
+
+                    // Đồng bộ luôn template Ký Sinh nhúng bên trong Mặt Trời Đỏ.
+                    if (balance.Prefab == "MatTroiDo")
                     {
-                        Debug.LogError($"[StageMissionAuthoring] {balance.Prefab}: EnemyBrain không có field 'stats'");
-                        continue;
+                        EnemyBrain embedded = contents.GetComponentsInChildren<EnemyBrain>(true)
+                            .FirstOrDefault(b => b != brain && b.name.StartsWith("KySinhThienThach", System.StringComparison.Ordinal));
+                        if (embedded != null)
+                        {
+                            ApplyTrashBalance(embedded, meteorBalance, "MatTroiDo/KySinhThienThach_Template");
+                        }
                     }
-
-                    stats.FindPropertyRelative("MaxHealth").floatValue = balance.Hp;
-                    stats.FindPropertyRelative("Defense").floatValue = balance.Defense;
-                    stats.FindPropertyRelative("Attack").floatValue = balance.Attack;
-
-                    // Giảm 25% tốc độ để người chơi có thời gian xử lý từng cụm quái.
-                    stats.FindPropertyRelative("MoveSpeed").floatValue = balance.MoveSpeed;
-                    so.ApplyModifiedPropertiesWithoutUndo();
 
                     PrefabUtility.SaveAsPrefabAsset(contents, path);
                     changed++;
@@ -488,7 +505,7 @@ namespace IronWasteland.EditorTools
 
             SerializedObject so = new SerializedObject(nestSpawner);
             so.FindProperty("spawnPrefab").objectReferenceValue = prefab;
-            so.FindProperty("interval").floatValue = 8f;
+            so.FindProperty("interval").floatValue = 18f;
             so.FindProperty("countPerTick").intValue = 1;
             so.FindProperty("radius").floatValue = 2f;
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -534,12 +551,17 @@ namespace IronWasteland.EditorTools
             for (int i = 0; i < stages.arraySize; i++)
             {
                 SerializedProperty entry = stages.GetArrayElementAtIndex(i);
-                string code = entry.FindPropertyRelative("Code").stringValue;
+                string code = entry.FindPropertyRelative("Code").stringValue.Replace('-', '_');
                 StageText text = Texts().FirstOrDefault(candidate => candidate.Code == code);
                 if (text == null) continue;
 
                 entry.FindPropertyRelative("Name").stringValue = text.Name.ToUpperInvariant();
                 entry.FindPropertyRelative("Objective").stringValue = text.Objective;
+                if (!string.IsNullOrEmpty(text.Description))
+                {
+                    SerializedProperty desc = entry.FindPropertyRelative("Description");
+                    if (desc != null) desc.stringValue = text.Description;
+                }
             }
 
             catalog.ApplyModifiedPropertiesWithoutUndo();
@@ -551,13 +573,15 @@ namespace IronWasteland.EditorTools
 
         private static StageText[] Texts() => new[]
         {
-            new StageText("1_1", "Sương Mù Tím", "Tiêu diệt 40 quái", "Tiêu diệt 40 quái vật"),
+            new StageText("1_1", "Sương Mù Tím", "Tiêu diệt 14 quái", "Tiêu diệt 14 quái vật",
+                "Tiêu diệt 14 quái vật trong màn sương mù tím để mở đường tiến quân."),
             new StageText("1_2", "Hang Đá Gai", "Sinh tồn 100 giây", "Sinh tồn trong 100 giây"),
             new StageText("1_3", "Dấu Vết Tù Binh", "Kích hoạt 2 radar & hộ tống Mones 150 m",
                 "Kích hoạt 2 Trạm Radar và hộ tống xe Mones đi 150 m"),
             new StageText("1_4", "Vòng Xoáy Không Gian", "Hạ Bóng Ma Tử Địa và SeauBearus",
                 "Lần lượt đánh bại Bóng Ma Tử Địa và SeauBearus"),
-            new StageText("2_1", "Vành Đai Bão Lửa", "Tiêu diệt 50 quái", "Tiêu diệt 50 quái vật"),
+            new StageText("2_1", "Vành Đai Bão Lửa", "Tiêu diệt 14 quái", "Tiêu diệt 14 quái vật",
+                "Tiêu diệt 14 quái vật giữa vành đai bão lửa."),
             new StageText("2_2", "Đầm Lầy Độc Khí & Bão Điện", "Phá 4 Cụm Nấm Mẹ & sinh tồn 120 giây",
                 "Phá hủy 4 Cụm Nấm Mẹ và sinh tồn trong 120 giây"),
             new StageText("2_3", "Đột Kích Tiền Đồn", "Phá 3 Trụ Điện Trường, bảo vệ Xe Phá Thành",
@@ -574,13 +598,15 @@ namespace IronWasteland.EditorTools
             public readonly string Name;
             public readonly string Objective;
             public readonly string WinCondition;
+            public readonly string Description;
 
-            public StageText(string code, string name, string objective, string winCondition)
+            public StageText(string code, string name, string objective, string winCondition, string description = null)
             {
                 Code = code;
                 Name = name;
                 Objective = objective;
                 WinCondition = winCondition;
+                Description = description;
             }
         }
 
@@ -606,7 +632,7 @@ namespace IronWasteland.EditorTools
             public float StartTime;
             public string RadarId = string.Empty;
             public string AfterTarget = string.Empty;
-            public int ClusterSize = 5;
+            public int ClusterSize = 4;
             public float ClusterInterval = 4f;
             public SpawnPlan[] Spawns = new SpawnPlan[0];
         }
@@ -671,39 +697,48 @@ namespace IronWasteland.EditorTools
 
         private static IEnumerable<StagePlan> Plans()
         {
-            // 1-1 Sương Mù Tím — diệt 40, 3 đợt (15 / 15+5 / 10).
+            // 1-1 Sương Mù Tím — diệt 14, 3 đợt (4 / 5 / 5).
             yield return new StagePlan
             {
                 Code = "1_1",
-                KillTarget = 40,
+                KillTarget = 14,
                 TimeLimit = 135f,
-                MaxAlive = 16,
-                Objectives = new[] { Eliminate(40) },
+                MaxAlive = 10,
+                Objectives = new[] { Eliminate(14) },
                 Waves = new[]
                 {
-                    Wave("Đợt 1 - Ký sinh thiên thạch", 0f, Spawn("KySinhThienThach", 15, "Khu1")),
-                    Wave("Đợt 2 - Ký sinh và Mặt Trăng Đen", 0f,
-                        Spawn("KySinhThienThach", 15, "Khu2"), Spawn("MatTrangDen", 5, "Khu2")),
-                    Wave("Đợt 3 - Ký sinh còn lại", 30f, Spawn("KySinhThienThach", 10, "Khu2")),
+                    Wave("Đợt 1 - Mặt Trăng Đen", 0f, Spawn("MatTrangDen", 4, "Khu1")),
+                    Wave("Đợt 2 - Hỗn hợp tinh thể", 0f,
+                        Spawn("MatTrangDen", 2, "Khu2"), Spawn("XaThuTinhThe", 2, "Khu2"),
+                        Spawn("KySinhThienThach", 1, "Khu2")),
+                    Wave("Đợt 3 - Tổng công kích", 30f,
+                        Spawn("XaThuTinhThe", 2, "Khu2"), Spawn("QuaiVatTinhThach", 2, "Khu2"),
+                        Spawn("KySinhThienThach", 1, "Khu2")),
                 },
             };
 
-            // 1-2 Hang Đá Gai — sinh tồn 100 giây, 3 giai đoạn theo mốc 0/40/70.
+            // 1-2 Hang Đá Gai — sinh tồn 100 giây, 5 đợt cách nhau 20 giây (4 / 4 / 5 / 5 / 5).
             yield return new StagePlan
             {
                 Code = "1_2",
                 KillTarget = 0,
                 TimeLimit = 100f,
-                MaxAlive = 16,
+                MaxAlive = 10,
                 Objectives = new[] { Survive(100f) },
                 Waves = new[]
                 {
-                    Wave("0-40s - Ký sinh tràn hai vách đá", 0f,
-                        Spawn("KySinhThienThach", 10, "A"), Spawn("KySinhThienThach", 10, "B")),
-                    Wave("40-70s - Xạ Thủ Tinh Thể", 40f,
-                        Spawn("XaThuTinhThe", 6, "A"), Spawn("KySinhThienThach", 10, "B")),
-                    Wave("70-100s - Thạch Anh và Tinh Linh", 70f,
-                        Spawn("QuaiVatTinhThach", 6, "A"), Spawn("TinhLinhNghiaDia", 6, "B")),
+                    Wave("0-20s - Mặt Trăng Đen mở màn", 0f,
+                        Spawn("MatTrangDen", 3, "A"), Spawn("KySinhThienThach", 1, "B")),
+                    Wave("20-40s - Xạ Thủ và Mặt Trăng Đen", 20f,
+                        Spawn("XaThuTinhThe", 2, "A"), Spawn("MatTrangDen", 2, "B")),
+                    Wave("40-60s - Xạ Thủ và Thạch Anh", 40f,
+                        Spawn("XaThuTinhThe", 2, "A"), Spawn("QuaiVatTinhThach", 2, "B"),
+                        Spawn("KySinhThienThach", 1, "B")),
+                    Wave("60-80s - Thạch Anh và Tinh Linh", 60f,
+                        Spawn("QuaiVatTinhThach", 3, "A"), Spawn("TinhLinhNghiaDia", 2, "B")),
+                    Wave("80-100s - Đợt cuối sinh tồn", 80f,
+                        Spawn("TinhLinhNghiaDia", 2, "A"), Spawn("XaThuTinhThe", 2, "B"),
+                        Spawn("KySinhThienThach", 1, "A")),
                 },
             };
 
@@ -713,24 +748,25 @@ namespace IronWasteland.EditorTools
                 Code = "1_3",
                 KillTarget = 0,
                 TimeLimit = 180f,
-                MaxAlive = 16,
+                MaxAlive = 10,
                 Objectives = new[] { Radar(2), Escort("mones", 150f) },
                 Waves = new[]
                 {
                     Wave("Trạm 1 - canh gác", 0f,
-                        Spawn("KySinhThienThach", 12, "A"), Spawn("XaThuTinhThe", 4, "B")),
+                        Spawn("XaThuTinhThe", 2, "A"), Spawn("MatTrangDen", 2, "A"),
+                        Spawn("KySinhThienThach", 1, "B")),
                     // Ba đợt phục kích và Trạm 2 bám theo xe Mones: chỉ nổ sau khi bật Radar_1
                     // (lúc đó xe mới lăn bánh), nên không dồn cục khi người chơi dọn trạm 1 chậm.
                     OnRadar("Phục kích 1", 0f, "Radar_1",
-                        Spawn("MatTrangDen", 6, "Khu2_A"), Spawn("QuaiVatTinhThach", 8, "Khu2_B")),
+                        Spawn("MatTrangDen", 2, "Khu2_A"), Spawn("QuaiVatTinhThach", 2, "Khu2_B")),
                     OnRadar("Phục kích 2", 20f, "Radar_1",
-                        Spawn("MatTrangDen", 6, "Khu2_A"), Spawn("QuaiVatTinhThach", 8, "Khu2_B")),
+                        Spawn("MatTrangDen", 2, "Khu2_A"), Spawn("QuaiVatTinhThach", 2, "Khu2_B")),
                     OnRadar("Phục kích 3", 40f, "Radar_1",
-                        Spawn("MatTrangDen", 6, "Khu2_A"), Spawn("QuaiVatTinhThach", 8, "Khu2_B")),
+                        Spawn("MatTrangDen", 2, "Khu2_A"), Spawn("QuaiVatTinhThach", 2, "Khu2_B")),
                     // Trạm 2 phải nổ sau đợt phục kích cuối (đặc tả: 3 đợt phục kích rồi mới tới trạm 2).
                     OnRadar("Trạm 2 - tổng tấn công", 55f, "Radar_1",
-                        Spawn("SaoDen", 5, "Khu2_A"), Spawn("MatTrangDen", 5, "Khu2_A"),
-                        Spawn("QuaiVatTinhThach", 5, "Khu2_B")),
+                        Spawn("SaoDen", 1, "Khu2_A"), Spawn("MatTrangDen", 2, "Khu2_A"),
+                        Spawn("QuaiVatTinhThach", 2, "Khu2_B")),
                 },
                 Escorts = new[]
                 {
@@ -758,34 +794,35 @@ namespace IronWasteland.EditorTools
                 Code = "1_4",
                 KillTarget = 0,
                 TimeLimit = 270f,
-                MaxAlive = 16,
+                MaxAlive = 10,
                 AddNorthZones = true,
                 Objectives = new[] { DestroyTargets("boss", 2) },
                 Waves = new[]
                 {
                     Wave("Giai đoạn 1 - phong tỏa lối vào", 0f,
-                        Spawn("KySinhThienThach", 20, "A"), Spawn("TinhLinhNghiaDia", 6, "B")),
+                        Spawn("TinhLinhNghiaDia", 2, "A"), Spawn("XaThuTinhThe", 2, "B"),
+                        Spawn("KySinhThienThach", 1, "A")),
                     Wave("Giai đoạn 2 - Bóng Ma Tử Địa", 0f, Spawn("BongMaTuDia", 1, "Khu2_A")),
                     AfterBoss("Giai đoạn 3 - vòng xoáy mở", 0f,
-                        Spawn("QuaiVatTinhThach", 8, "Khu2_A"), Spawn("MatTrangDen", 6, "Khu2_B")),
+                        Spawn("QuaiVatTinhThach", 3, "Khu2_A"), Spawn("MatTrangDen", 2, "Khu2_B")),
                     AfterBoss("Giai đoạn 4 - SeauBearus", 25f, Spawn("SEAUBEARUS", 1, "Khu2_B")),
                 },
             };
 
-            // 2-1 Vành Đai Bão Lửa — diệt 50, 2 đợt 15+10.
+            // 2-1 Vành Đai Bão Lửa — diệt 14, 2 đợt 7+7.
             yield return new StagePlan
             {
                 Code = "2_1",
-                KillTarget = 50,
+                KillTarget = 14,
                 TimeLimit = 135f,
-                MaxAlive = 16,
-                Objectives = new[] { Eliminate(50) },
+                MaxAlive = 12,
+                Objectives = new[] { Eliminate(14) },
                 Waves = new[]
                 {
                     Wave("Đợt 1 - Kiến Lửa và Xén Nước", 0f,
-                        Spawn("KIenLuaKhongLo", 15, "A"), Spawn("XenNuoc", 10, "B")),
+                        Spawn("KIenLuaKhongLo", 4, "A"), Spawn("XenNuoc", 3, "B")),
                     Wave("Đợt 2 - Kiến Lửa và Xén Nước", 0f,
-                        Spawn("KIenLuaKhongLo", 15, "Khu2_A"), Spawn("XenNuoc", 10, "Khu2_B")),
+                        Spawn("KIenLuaKhongLo", 4, "Khu2_A"), Spawn("XenNuoc", 3, "Khu2_B")),
                 },
             };
 
@@ -795,16 +832,16 @@ namespace IronWasteland.EditorTools
                 Code = "2_2",
                 KillTarget = 0,
                 TimeLimit = 120f,
-                MaxAlive = 16,
+                MaxAlive = 12,
                 Objectives = new[] { DestroyTargets("nest", 4), Survive(120f) },
                 Waves = new[]
                 {
                     Wave("Canh gác cụm nấm", 0f,
-                        Spawn("NamDocGaiThach", 12, "A"), Spawn("SaoDen", 4, "B")),
-                    Wave("Quấy nhiễu - Tinh Linh Sấm Sét", 30f,
-                        Spawn("TinhLinhSamSetNho", 12, "A")),
-                    Wave("Quấy nhiễu - Quái Vật Đầm Lầy", 60f,
-                        Spawn("QuaiVatDamLay", 12, "B")),
+                        Spawn("NamDocGaiThach", 4, "A"), Spawn("SaoDen", 2, "B")),
+                    Wave("Quấy nhiễu - Tinh Linh Sấm Sét", 40f,
+                        Spawn("TinhLinhSamSetNho", 5, "A")),
+                    Wave("Quấy nhiễu - Quái Vật Đầm Lầy", 80f,
+                        Spawn("QuaiVatDamLay", 5, "B")),
                 },
             };
 
@@ -814,17 +851,17 @@ namespace IronWasteland.EditorTools
                 Code = "2_3",
                 KillTarget = 0,
                 TimeLimit = 195f,
-                MaxAlive = 16,
+                MaxAlive = 12,
                 Objectives = new[] { DestroyTargets("tower", 3), Escort("ram", 30f) },
                 Waves = new[]
                 {
                     Wave("Trụ 1 - canh gác", 0f,
-                        Spawn("SaoDen", 2, "A"), Spawn("KIenLuaKhongLo", 8, "A"), Spawn("XenNuoc", 5, "B")),
+                        Spawn("SaoDen", 1, "A"), Spawn("KIenLuaKhongLo", 3, "A"), Spawn("XenNuoc", 2, "B")),
                     Wave("Trụ 2 - canh gác", 0f,
-                        Spawn("SaoDen", 2, "Khu2_A"), Spawn("KIenLuaKhongLo", 8, "Khu2_A"),
-                        Spawn("XenNuoc", 5, "Khu2_B")),
+                        Spawn("SaoDen", 1, "Khu2_A"), Spawn("KIenLuaKhongLo", 3, "Khu2_A"),
+                        Spawn("XenNuoc", 2, "Khu2_B")),
                     Wave("Trụ 3 - cổng thành", 60f,
-                        Spawn("MatTroiDo", 4, "Khu2_B"), Spawn("TinhLinhSamSetNho", 10, "Khu2_B")),
+                        Spawn("MatTroiDo", 2, "Khu2_B"), Spawn("TinhLinhSamSetNho", 4, "Khu2_B")),
                 },
             };
 
@@ -834,16 +871,16 @@ namespace IronWasteland.EditorTools
                 Code = "2_4",
                 KillTarget = 0,
                 TimeLimit = 300f,
-                MaxAlive = 16,
+                MaxAlive = 12,
                 Objectives = new[] { DestroyTargets("boss", 2) },
                 Waves = new[]
                 {
                     Wave("Giai đoạn 1 - gác cổng", 0f,
-                        Spawn("KIenLuaKhongLo", 15, "A"), Spawn("XenNuoc", 10, "B")),
+                        Spawn("KIenLuaKhongLo", 4, "A"), Spawn("XenNuoc", 3, "B")),
                     Wave("Giai đoạn 2 - Tử Thần Nguyên Tố", 0f, Spawn("TuThanNguyenTo", 1, "Khu2_A")),
                     AfterBoss("Giai đoạn 3 - báo động", 0f,
-                        Spawn("NamDocGaiThach", 8, "Khu2_A"), Spawn("SaoDen", 4, "Khu2_B"),
-                        Spawn("TinhLinhSamSetNho", 8, "Khu2_A")),
+                        Spawn("NamDocGaiThach", 2, "Khu2_A"), Spawn("SaoDen", 1, "Khu2_B"),
+                        Spawn("TinhLinhSamSetNho", 3, "Khu2_A")),
                     AfterBoss("Giai đoạn 4 - The2Face", 25f, Spawn("The2Face", 1, "Khu2_B")),
                 },
             };
@@ -855,7 +892,7 @@ namespace IronWasteland.EditorTools
                 Code = "2_5",
                 KillTarget = 0,
                 TimeLimit = 360f,
-                MaxAlive = 16,
+                MaxAlive = 12,
                 Objectives = new[] { DestroyTargets("boss", 1), DestroyTargets("core", 3) },
                 Waves = new WavePlan[0],
             };
