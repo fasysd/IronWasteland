@@ -124,10 +124,16 @@ namespace IronWasteland.Enemies.ElementalReaper
         private float m_PhunDungNhamTimer;
         private float m_HoaTocTimer;
 
+        [Header("Skill Ranges")]
+        [SerializeField, Min(0.5f)] private float thuyTrieuRange = 4.5f;
+        [SerializeField, Min(0.5f)] private float docQuatRange = 4.5f;
+        [SerializeField, Min(1f)] private float phunDungNhamRange = 16.0f;
+
         // Burst & Permanent Unlock State
         private bool m_PermanentAllSkillsUnlocked;
         private bool m_IsDashing;
         private float m_ElementalShieldAmount;
+        private HoaTocDashHitbox m_BoundDashHitbox;
 
         public ElementalType CurrentElement => currentElement;
         public bool IsPermanentAllSkillsUnlocked => m_PermanentAllSkillsUnlocked;
@@ -201,6 +207,7 @@ namespace IronWasteland.Enemies.ElementalReaper
         {
             if (m_SubArena != null)
             {
+                m_SubArena.OnCrystalTriggered -= HandleCrystalTriggered;
                 m_SubArena.CleanupArena();
             }
         }
@@ -376,16 +383,21 @@ namespace IronWasteland.Enemies.ElementalReaper
             // Nếu đang trong thời gian giãn cách kỹ năng toàn cục (GlobalSkillInterval), không thi triển chiêu mới
             if (!CanCastAnySkill) return;
 
+            bool hasTarget = m_CurrentTarget != null && m_CurrentTarget.IsAlive;
+            float distToTarget = hasTarget
+                ? Vector2.Distance(transform.position, m_CurrentTarget.transform.position)
+                : float.MaxValue;
+
             // Kiểm tra thi triển kỹ năng
-            // Nếu mở khóa vĩnh viễn cả 6 chiêu (sau PenaltyPhase): thi triển bất kỳ chiêu nào hồi xong
+            // Nếu mở khóa vĩnh viễn cả 6 chiêu (sau PenaltyPhase): thi triển bất kỳ chiêu nào hồi xong & trong tầm
             if (m_PermanentAllSkillsUnlocked)
             {
-                if (m_ThuyTrieuTimer <= 0f) { CastThuyTrieu(); return; }
-                if (m_DocQuatTimer <= 0f) { CastDocQuat(); return; }
-                if (m_PhunDungNhamTimer <= 0f) { CastPhunDungNham(); return; }
+                if (m_ThuyTrieuTimer <= 0f && hasTarget && distToTarget <= thuyTrieuRange) { CastThuyTrieu(); return; }
+                if (m_DocQuatTimer <= 0f && hasTarget && distToTarget <= docQuatRange) { CastDocQuat(); return; }
+                if (m_PhunDungNhamTimer <= 0f && hasTarget && distToTarget <= phunDungNhamRange) { CastPhunDungNham(); return; }
                 if (m_ThuyLieuTimer <= 0f) { CastThuyLieu(); return; }
-                if (m_LoanChuyenTimer <= 0f) { CastLoanChuyen(); return; }
-                if (m_HoaTocTimer <= 0f) { CastHoaToc(); return; }
+                if (m_LoanChuyenTimer <= 0f && hasTarget) { CastLoanChuyen(); return; }
+                if (m_HoaTocTimer <= 0f && hasTarget) { CastHoaToc(); return; }
                 return;
             }
 
@@ -393,19 +405,19 @@ namespace IronWasteland.Enemies.ElementalReaper
             switch (currentElement)
             {
                 case ElementalType.Water:
-                    if (m_ThuyTrieuTimer <= 0f) CastThuyTrieu();
+                    if (m_ThuyTrieuTimer <= 0f && hasTarget && distToTarget <= thuyTrieuRange) CastThuyTrieu();
                     else if (m_ThuyLieuTimer <= 0f) CastThuyLieu();
                     break;
 
                 case ElementalType.Poison:
-                    if (m_DocQuatTimer <= 0f) CastDocQuat();
-                    else if (m_LoanChuyenTimer <= 0f) CastLoanChuyen();
+                    if (m_DocQuatTimer <= 0f && hasTarget && distToTarget <= docQuatRange) CastDocQuat();
+                    else if (m_LoanChuyenTimer <= 0f && hasTarget) CastLoanChuyen();
                     break;
 
                 case ElementalType.Fire:
                 default:
-                    if (m_PhunDungNhamTimer <= 0f) CastPhunDungNham();
-                    else if (m_HoaTocTimer <= 0f) CastHoaToc();
+                    if (m_PhunDungNhamTimer <= 0f && hasTarget && distToTarget <= phunDungNhamRange) CastPhunDungNham();
+                    else if (m_HoaTocTimer <= 0f && hasTarget) CastHoaToc();
                     break;
             }
         }
@@ -421,7 +433,8 @@ namespace IronWasteland.Enemies.ElementalReaper
 
             if (m_VfxController != null)
             {
-                m_VfxController.PlayThuyTrieu(dir);
+                ThuyTrieuHitbox hitbox = m_VfxController.PlayThuyTrieu(dir);
+                ElementalReaperSkillHelper.BindThuyTrieu(this, hitbox);
             }
             IronWasteland.UI.BossActionAnnouncer.Announce("THỦY TRIỀU", "Phóng sóng thủy triều đẩy lùi và gây sát thương!");
         }
@@ -459,7 +472,8 @@ namespace IronWasteland.Enemies.ElementalReaper
 
             if (m_VfxController != null)
             {
-                m_VfxController.PlayDocQuat(dir);
+                DocQuatHitbox hitbox = m_VfxController.PlayDocQuat(dir);
+                ElementalReaperSkillHelper.BindDocQuat(this, hitbox);
             }
             IronWasteland.UI.BossActionAnnouncer.Announce("ĐỘC QUẠT", "Phóng luồng độc diện rộng!");
         }
@@ -485,7 +499,8 @@ namespace IronWasteland.Enemies.ElementalReaper
 
             if (m_VfxController != null)
             {
-                m_VfxController.PlayLoanChuyenBurst(targetPos);
+                LoanChuyenBurstHitbox hitbox = m_VfxController.PlayLoanChuyenBurst(targetPos);
+                ElementalReaperSkillHelper.BindLoanChuyen(this, hitbox);
             }
             IronWasteland.UI.BossActionAnnouncer.Announce("LOẠN CHUYỂN", "Dịch chuyển tới Tank và bùng nổ!");
         }
@@ -501,7 +516,8 @@ namespace IronWasteland.Enemies.ElementalReaper
 
             if (m_VfxController != null)
             {
-                m_VfxController.PlayPhunDungNham(dir);
+                PhunDungNhamHitbox hitbox = m_VfxController.PlayPhunDungNham(dir);
+                ElementalReaperSkillHelper.BindPhunDungNham(this, hitbox);
             }
             IronWasteland.UI.BossActionAnnouncer.Announce("PHUN DUNG NHAM", "Phóng luồng dung nham thiêu đốt!");
         }
@@ -535,7 +551,8 @@ namespace IronWasteland.Enemies.ElementalReaper
             RotateTowardsTarget(targetPos, instant: true);
             if (m_VfxController != null)
             {
-                m_VfxController.SpawnFireTornado(targetPos);
+                FireTornadoZone tornado = m_VfxController.SpawnFireTornado(targetPos);
+                ElementalReaperSkillHelper.BindFireTornado(this, tornado);
             }
             yield return new WaitForSeconds(1.5f);
 
@@ -546,7 +563,12 @@ namespace IronWasteland.Enemies.ElementalReaper
 
             if (m_VfxController != null)
             {
-                m_VfxController.ActivateHoaTocDash(dashDir);
+                HoaTocDashHitbox dashHitbox = m_VfxController.ActivateHoaTocDash(dashDir);
+                if (dashHitbox != null && dashHitbox != m_BoundDashHitbox)
+                {
+                    m_BoundDashHitbox = dashHitbox;
+                    ElementalReaperSkillHelper.BindHoaTocDash(this, dashHitbox);
+                }
             }
 
             float distance = Vector2.Distance(startPos, targetPos);
@@ -571,7 +593,8 @@ namespace IronWasteland.Enemies.ElementalReaper
             {
                 m_VfxController.DeactivateHoaTocDash();
                 // Pha 3: Sinh vệt lửa 10s trên đường lướt
-                m_VfxController.SpawnHoaTocFireTrail(startPos, targetPos);
+                HoaTocFireTrailZone fireTrail = m_VfxController.SpawnHoaTocFireTrail(startPos, targetPos);
+                ElementalReaperSkillHelper.BindHoaTocFireTrail(this, fireTrail);
             }
 
             m_IsDashing = false;
@@ -857,6 +880,46 @@ namespace IronWasteland.Enemies.ElementalReaper
             {
                 m_SubArena.ConfigureAltars(fireAltarCenter, poisonAltarCenter, waterAltarCenter, altarRadius);
                 m_SubArena.InitializeArena(this);
+                m_SubArena.OnCrystalTriggered -= HandleCrystalTriggered;
+                m_SubArena.OnCrystalTriggered += HandleCrystalTriggered;
+            }
+        }
+
+        private void HandleCrystalTriggered(
+            ElementalCrystal crystal,
+            CrystalShape shape,
+            ElementalType element,
+            TankBrain tank,
+            ElementalReaperClone targetClone)
+        {
+            if (crystal == null || tank == null) return;
+
+            switch (shape)
+            {
+                case CrystalShape.Circle:
+                    if (targetClone != null && targetClone.IsAlive)
+                    {
+                        targetClone.ApplyCrowdControl(CrowdControlType.Stun, crystal.StunDuration);
+                    }
+                    break;
+
+                case CrystalShape.Square:
+                    if (targetClone != null && targetClone.IsAlive)
+                    {
+                        float dmg = targetClone.MaxHealth * crystal.DamageRatio;
+                        targetClone.TakeDamage(new DamageInfo { RawDamage = dmg, ArmorPenetration = 1.0f, Target = targetClone });
+                    }
+                    break;
+
+                case CrystalShape.Triangle:
+                    tank.AddShield(9999f, crystal.ShieldDuration, $"CrystalShield_{Guid.NewGuid():N}", this, "Khiên Tinh Thể", maxAbsorbHits: 1);
+                    var armorPenBuff = new StatModifierEffect(
+                        $"CrystalArmorPen_{Guid.NewGuid():N}",
+                        "Xuyên Giáp Tinh Thể",
+                        crystal.ArmorPenDuration,
+                        flatModifier: new TankStats { ArmorPenetration = crystal.ArmorPenRatio });
+                    tank.ApplyEffect(armorPenBuff);
+                    break;
             }
         }
 
@@ -925,7 +988,7 @@ namespace IronWasteland.Enemies.ElementalReaper
             for (int i = 0; i < allTanks.Length; i++)
             {
                 TankBrain t = allTanks[i];
-                if (t == null || !t.IsAlive || t == excludeTank) continue;
+                if (t == null || !t.IsTargetableByEnemy || t == excludeTank) continue;
 
                 float sqrDist = ((Vector2)t.transform.position - (Vector2)transform.position).sqrMagnitude;
                 if (sqrDist < minSqrDist)

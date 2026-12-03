@@ -1,16 +1,15 @@
 using System;
 using System.Collections.Generic;
-using IronWasteland.Tanks;
 using UnityEngine;
 
 namespace IronWasteland.Enemies.Normal
 {
     /// <summary>
     /// Vùng sát thương hình tròn do Tinh Linh Nghĩa Địa tạo ra trên mặt đất.
-    /// Thiết lập bán kính (zoneRadius) và thời gian tồn tại (lifetime) trực tiếp trên Inspector của component này.
-    /// Hỗ trợ cơ chế Object Pooling: khi hết thời gian, gọi Despawn để tự SetActive(false) và trả về Pool thay vì Destroy.
-    /// Không tự ý trừ máu của xe tăng mà cung cấp hàm CollectTanksInZone để NormalEnemy_TinhLinhNghiaDia
-    /// tổng hợp và gây sát thương đồng loạt, tránh việc xe tăng nhận nhiều lần sát thương khi đứng đè lên nhiều vùng.
+    /// - Hỗ trợ Object Pooling (Despawn trả về Pool thay vì Destroy).
+    /// - KHÔNG tự gây sát thương hay áp hiệu ứng.
+    /// - Định kỳ theo tickInterval quét mục tiêu qua ColliderOwnerRef + EnemyTargetUtility
+    ///   và bắn event OnTargetsDetected về NormalEnemy_TinhLinhNghiaDia.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(CircleCollider2D))]
@@ -20,6 +19,9 @@ namespace IronWasteland.Enemies.Normal
         [Tooltip("Thời gian tồn tại của vùng trước khi biến mất (giây).")]
         [SerializeField, Min(0.5f)] private float lifetime = 4.0f;
 
+        [Tooltip("Chu kỳ quét và bắn event phát hiện mục tiêu (giây).")]
+        [SerializeField, Min(0.1f)] private float defaultTickInterval = 1.0f;
+
         [Header("Layers")]
         [SerializeField] private LayerMask tankLayer;
 
@@ -28,11 +30,17 @@ namespace IronWasteland.Enemies.Normal
         [SerializeField] private Color activeColor = new Color(0.2f, 0.8f, 0.5f, 0.35f);
         [SerializeField] private Color fadeOutColor = new Color(0.2f, 0.8f, 0.5f, 0.0f);
 
+        /// <summary>Bắn định kỳ khi phát hiện mục tiêu nằm trong vùng để Brain xử lý sát thương & làm chậm.</summary>
+        public event Action<DamageZone_TinhLinhNghiaDia, HashSet<Component>> OnTargetsDetected;
+
         private CircleCollider2D m_Collider;
         private ColliderOwnerRef m_OwnerRef;
         private float m_ElapsedTime;
+        private float m_TickTimer;
+        private float m_TickInterval;
         private bool m_IsActive;
         private Action<DamageZone_TinhLinhNghiaDia> m_OnDespawn;
+        private readonly HashSet<Component> m_TickBatch = new HashSet<Component>();
 
         public float Lifetime { get => lifetime; set => lifetime = value; }
         public bool IsActive => m_IsActive;
@@ -58,15 +66,18 @@ namespace IronWasteland.Enemies.Normal
             }
         }
 
-        /// <summary>
-        /// Kích hoạt vùng tại tọa độ thế giới chỉ định.
-        /// Sử dụng chính các cấu hình zoneRadius và lifetime đã thiết lập trên Inspector của component này.
-        /// </summary>
         public void SpawnAt(Vector2 position, Action<DamageZone_TinhLinhNghiaDia> onDespawn = null)
+        {
+            SpawnAt(position, defaultTickInterval, onDespawn);
+        }
+
+        public void SpawnAt(Vector2 position, float tickInterval, Action<DamageZone_TinhLinhNghiaDia> onDespawn = null)
         {
             transform.position = new Vector3(position.x, position.y, transform.position.z);
             m_OnDespawn = onDespawn;
             m_ElapsedTime = 0f;
+            m_TickTimer = 0f;
+            m_TickInterval = Mathf.Max(0.1f, tickInterval);
             m_IsActive = true;
 
             if (spriteRenderer != null)
@@ -81,9 +92,16 @@ namespace IronWasteland.Enemies.Normal
         {
             if (!m_IsActive) return;
 
-            m_ElapsedTime += Time.deltaTime;
+            float dt = Time.deltaTime;
+            m_ElapsedTime += dt;
+            m_TickTimer += dt;
 
-            // Hiệu ứng mờ dần (fade out) trong 0.8 giây cuối
+            if (m_TickTimer >= m_TickInterval)
+            {
+                m_TickTimer -= m_TickInterval;
+                EmitTargetsDetected();
+            }
+
             float timeLeft = lifetime - m_ElapsedTime;
             if (spriteRenderer != null && timeLeft <= 0.8f)
             {
@@ -97,77 +115,36 @@ namespace IronWasteland.Enemies.Normal
             }
         }
 
-        /// <summary>
-        /// Thu thập tất cả các xe tăng đang đứng trong phạm vi của vùng vào HashSet chung.
-        /// Sử dụng HashSet để đảm bảo xe tăng đứng trên nhiều vùng cùng lúc chỉ xuất hiện duy nhất 1 lần.
-        /// </summary>
+        private void EmitTargetsDetected()
+        {
+            m_TickBatch.Clear();
+            CollectTargetsInZone(m_TickBatch);
+            if (m_TickBatch.Count > 0)
+            {
+                OnTargetsDetected?.Invoke(this, m_TickBatch);
+            }
+        }
+
         public void CollectTargetsInZone(HashSet<Component> results)
         {
-            if (!m_IsActive || results == null) return;
+            if (!m_IsActive || results == null || m_OwnerRef == null) return;
 
-            // 1. Quét từ ColliderOwnerRef trigger tracking
-            if (m_OwnerRef != null)
+            foreach (Collider2D col in m_OwnerRef.GetTriggerColliders())
             {
-                foreach (Collider2D col in m_OwnerRef.GetTriggerColliders())
+                if (col == null || !col.enabled || !col.gameObject.activeInHierarchy) continue;
+
+                if (tankLayer.value != 0 && (tankLayer.value & (1 << col.gameObject.layer)) == 0)
                 {
-                    if (col == null) continue;
-                    if (EnemyTargetUtility.TryResolveTargetComponent(col, out Component target, out bool isAlive) && isAlive)
-                    {
-                        results.Add(target);
-                    }
+                    continue;
+                }
+
+                if (EnemyTargetUtility.TryResolveTargetComponent(col, out Component target, out bool isAlive) && isAlive)
+                {
+                    results.Add(target);
                 }
             }
         }
 
-        public void CollectTanksInZone(HashSet<TankBrain> results)
-        {
-            if (!m_IsActive || results == null) return;
-
-            // 1. Quét từ ColliderOwnerRef trigger tracking
-            if (m_OwnerRef != null)
-            {
-                foreach (Collider2D col in m_OwnerRef.GetTriggerColliders())
-                {
-                    if (col == null) continue;
-                    TankBrain tank = ResolveTankBrain(col);
-                    if (tank != null && tank.IsAlive)
-                    {
-                        results.Add(tank);
-                    }
-                }
-            }
-        }
-
-        private TankBrain ResolveTankBrain(Collider2D col)
-        {
-            if (col == null) return null;
-
-            ColliderOwnerRef targetRef = ColliderOwnerRef.FromCollider(col);
-            if (targetRef != null && targetRef.Owner != null)
-            {
-                if (targetRef.Owner is TankBrain directBrain)
-                {
-                    return directBrain;
-                }
-
-                if (targetRef.Owner is Component comp)
-                {
-                    TankBrain brain = comp.GetComponent<TankBrain>() ?? comp.GetComponentInParent<TankBrain>();
-                    if (brain != null) return brain;
-                }
-                else if (targetRef.Owner is GameObject go)
-                {
-                    TankBrain brain = go.GetComponent<TankBrain>() ?? go.GetComponentInParent<TankBrain>();
-                    if (brain != null) return brain;
-                }
-            }
-
-            return col.GetComponentInParent<TankBrain>();
-        }
-
-        /// <summary>
-        /// Thu hồi vùng về Pool (tắt Active và gọi callback để Pool quản lý, không gọi Destroy).
-        /// </summary>
         public void Despawn()
         {
             if (!m_IsActive) return;
@@ -183,6 +160,7 @@ namespace IronWasteland.Enemies.Normal
         private void OnValidate()
         {
             lifetime = Mathf.Max(0.5f, lifetime);
+            defaultTickInterval = Mathf.Max(0.1f, defaultTickInterval);
         }
     }
 }

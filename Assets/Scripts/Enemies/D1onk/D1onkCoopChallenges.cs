@@ -165,6 +165,7 @@ namespace IronWasteland.Enemies.D1onk
         public event Action<D1onkPillarColor> OnChallengeCompleted;
         public event Action OnTwoChallengesCompleted;
         public event Action OnThreeChallengesCompleted;
+        public event Action<TankBrain, float> OnRedBeamTickHit;
 
         public void SetChallengeCenter(Vector2 center)
         {
@@ -557,11 +558,8 @@ namespace IronWasteland.Enemies.D1onk
         {
             if (blockingTank != null)
             {
-                // Tank chặn đường điện -> nhận sát thương bằng 20% Tấn công mỗi 0.5s và đường điện bị ngắt
-                float bossAtk = (m_Boss != null && m_Boss.Stats != null) ? m_Boss.Stats.Attack : 500f;
-                float blockDamage = bossAtk * redBlockDamageRatio;
-                DamageInfo blockDmg = new DamageInfo(m_Boss, blockingTank, blockDamage, 0f, blockingTank.transform.position, sourceType: DamageSourceType.EnemyAttack);
-                blockingTank.TakeDamage(blockDmg);
+                // Tank chặn đường điện -> bắn event để Brain xử lý sát thương (20% ATK mỗi 0.5s) và đường điện bị ngắt
+                OnRedBeamTickHit?.Invoke(blockingTank, redBlockDamageRatio);
 
                 // Đường điện bị tạm ngắt -> không tích lũy điện
             }

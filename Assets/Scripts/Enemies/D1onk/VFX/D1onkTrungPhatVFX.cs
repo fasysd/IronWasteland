@@ -1,15 +1,13 @@
 using System;
-using IronWasteland.Core;
-using IronWasteland.Tanks;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace IronWasteland.Enemies.D1onk.VFX
 {
     /// <summary>
-    /// VFX Kỹ năng Trừng Phạt (TrungPhat): Sấm sét trừng phạt giáng từ trên trời xuống điểm chỉ định.
-    /// Gồm 2 pha:
-    /// - Pha 1 (Cảnh báo): Vòng hồng tâm / ấn chú cảnh báo nhấp nháy trên mặt đất.
-    /// - Pha 2 (Sét đánh): Cột sét lôi quang thẳng đứng giáng xuống mặt đất kèm tia lửa hồ quang và sóng xung kích.
+    /// Kỹ năng Trừng Phạt (TrungPhat): Sấm sét trừng phạt giáng từ trên trời xuống điểm chỉ định.
+    /// - Pha 1: Cảnh báo. Pha 2: Sét giáng & quét mục tiêu trong bán kính blastRadius qua EnemyTargetUtility.
+    /// - KHÔNG tự gây sát thương: chỉ bắn event OnImpactTargetsDetected về Brain/Heart.
     /// </summary>
     [DisallowMultipleComponent]
     public class D1onkTrungPhatVFX : MonoBehaviour
@@ -21,7 +19,7 @@ namespace IronWasteland.Enemies.D1onk.VFX
         [Tooltip("Thời gian cột sét lưu lại và phát sáng (giây).")]
         [SerializeField, Min(0.1f)] private float strikeDuration = 0.5f;
 
-        [Tooltip("Bán kính sát thương / ảnh hưởng của sét đánh (m).")]
+        [Tooltip("Bán kính ảnh hưởng của sét đánh (m).")]
         [SerializeField, Min(0.5f)] private float blastRadius = 2.5f;
 
         [Header("Components")]
@@ -30,14 +28,19 @@ namespace IronWasteland.Enemies.D1onk.VFX
         [SerializeField] private ParticleSystem groundImpactSparks;
         [SerializeField] private SpriteRenderer lightningBoltSprite;
 
+        /// <summary>Kích hoạt đúng thời điểm sét giáng xuống mặt đất với danh sách mục tiêu trong bán kính nổ.</summary>
+        public event Action<D1onkTrungPhatVFX, HashSet<Component>> OnImpactTargetsDetected;
+
         private float m_Timer = 0f;
         private bool m_HasStruck = false;
         private bool m_IsFinished = false;
         private float m_Damage = 0f;
         private EnemyBrain m_Owner = null;
         private Action m_OnComplete = null;
+        private readonly HashSet<Component> m_DetectedTargets = new HashSet<Component>();
 
         public float BlastRadius => blastRadius;
+        public float Damage => m_Damage;
         public bool HasStruck => m_HasStruck;
         public bool IsFinished => m_IsFinished;
 
@@ -50,6 +53,7 @@ namespace IronWasteland.Enemies.D1onk.VFX
             m_Timer = 0f;
             m_HasStruck = false;
             m_IsFinished = false;
+            m_DetectedTargets.Clear();
 
             if (warningReticle != null)
             {
@@ -66,9 +70,6 @@ namespace IronWasteland.Enemies.D1onk.VFX
             ManualTick(Time.deltaTime);
         }
 
-        /// <summary>
-        /// Tiến trình mô phỏng sét đánh. Phục vụ unit test.
-        /// </summary>
         public void ManualTick(float dt)
         {
             if (m_IsFinished) return;
@@ -77,7 +78,6 @@ namespace IronWasteland.Enemies.D1onk.VFX
 
             if (!m_HasStruck)
             {
-                // Pha 1: Cảnh báo nhấp nháy
                 if (warningReticle != null)
                 {
                     float alpha = Mathf.PingPong(m_Timer * 8f, 0.6f) + 0.3f;
@@ -94,7 +94,6 @@ namespace IronWasteland.Enemies.D1onk.VFX
 
             if (m_HasStruck)
             {
-                // Pha 2: Cột sét mờ dần
                 float strikeElapsed = m_Timer - warningDuration;
                 float progress = Mathf.Clamp01(strikeElapsed / strikeDuration);
 
@@ -124,7 +123,6 @@ namespace IronWasteland.Enemies.D1onk.VFX
             if (warningReticle != null)
                 warningReticle.gameObject.SetActive(false);
 
-            // Kích hoạt cột sét
             if (lightningBoltSprite != null)
             {
                 lightningBoltSprite.gameObject.SetActive(true);
@@ -136,7 +134,6 @@ namespace IronWasteland.Enemies.D1onk.VFX
             if (lightningBoltLine != null)
             {
                 lightningBoltLine.enabled = true;
-                // Vẽ tia sét từ trên trời (y + 15) xuống mặt đất
                 lightningBoltLine.positionCount = 6;
                 Vector3 start = transform.position + new Vector3(0f, 15f, 0f);
                 Vector3 end = transform.position;
@@ -157,26 +154,25 @@ namespace IronWasteland.Enemies.D1onk.VFX
                 groundImpactSparks.Play();
             }
 
-            // Gây sát thương nổ sét quanh điểm giáng
-            DamageTanksInRadius();
+            DetectTargetsInRadius();
         }
 
-        private void DamageTanksInRadius()
+        private void DetectTargetsInRadius()
         {
-            if (m_Damage <= 0f) return;
+            m_DetectedTargets.Clear();
 
             Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, blastRadius);
             foreach (var hit in hits)
             {
                 if (hit == null || hit.GetComponentInParent<EnemyBrain>() != null) continue;
 
-                TankBrain tank = D1onkMissileProjectile.ResolveTankBrain(hit);
-                if (tank != null && tank.IsAlive)
+                if (EnemyTargetUtility.TryResolveTargetComponent(hit, out Component target, out bool isAlive) && isAlive)
                 {
-                    DamageInfo info = new DamageInfo(m_Owner, tank, m_Damage, 0f, transform.position, sourceType: DamageSourceType.EnemyAttack);
-                    tank.TakeDamage(info);
+                    m_DetectedTargets.Add(target);
                 }
             }
+
+            OnImpactTargetsDetected?.Invoke(this, m_DetectedTargets);
         }
     }
 }

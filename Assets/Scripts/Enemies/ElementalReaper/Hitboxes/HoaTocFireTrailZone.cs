@@ -1,6 +1,5 @@
+using System;
 using System.Collections.Generic;
-using IronWasteland.Core;
-using IronWasteland.Tanks;
 using UnityEngine;
 
 namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
@@ -8,7 +7,8 @@ namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
     /// <summary>
     /// Vệt lửa dung nham trên đường lướt Hỏa Tốc (HoaTocFireTrailZone):
     /// - BoxCollider2D kéo dài trên quãng đường lướt, isTrigger = true.
-    /// - Tồn tại 10s, tick mỗi 0.5s gây 20% ATK (50 sát thương chuẩn) cho mọi Tank đứng trên vệt lửa.
+    /// - Tồn tại 10s, mỗi 0.5s quét mục tiêu qua EnemyTargetUtility và bắn event OnTickTargetsDetected.
+    /// - KHÔNG tự gây sát thương.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(BoxCollider2D))]
@@ -25,13 +25,16 @@ namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
         [Tooltip("Tỷ lệ sát thương mỗi tick theo ATK của Boss (0.2 = 20%).")]
         [SerializeField, Min(0f)] private float damagePerTickRatio = 0.2f;
 
-        [Tooltip("Chu kỳ gây sát thương (giây). Chuẩn GDD là 0.5s.")]
+        [Tooltip("Chu kỳ quét (giây). Chuẩn GDD là 0.5s.")]
         [SerializeField, Min(0.1f)] private float tickInterval = 0.5f;
 
         [Tooltip("Thời gian tồn tại của vệt lửa (giây). Chuẩn GDD là 10.0s.")]
         [SerializeField, Min(1f)] private float duration = 10.0f;
 
-        private readonly List<TankBrain> m_InsideTanks = new List<TankBrain>();
+        public event Action<HoaTocFireTrailZone, HashSet<Component>> OnTickTargetsDetected;
+
+        private readonly List<Component> m_InsideTargets = new List<Component>();
+        private readonly HashSet<Component> m_TickBatch = new HashSet<Component>();
         private EnemyBrain m_Owner;
         private float m_BossAttack;
         private float m_Age;
@@ -67,6 +70,7 @@ namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
         {
             m_Owner = owner;
             m_BossAttack = bossAttack;
+            m_InsideTargets.Clear();
             m_Initialized = true;
             m_Age = 0f;
             m_NextTickTime = 0f;
@@ -92,7 +96,6 @@ namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
                 m_BoxCollider.offset = Vector2.zero;
             }
 
-            // Đồng bộ kích thước hiển thị sprite vệt lửa theo tỷ lệ chính xác của texture bounds
             if (trailSprite != null && trailSprite.sprite != null)
             {
                 Vector2 spriteBounds = trailSprite.sprite.bounds.size;
@@ -117,7 +120,7 @@ namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
 
             if (m_Age >= m_NextTickTime)
             {
-                TriggerDamageTick();
+                EmitTargetsTick();
                 m_NextTickTime += tickInterval;
             }
 
@@ -128,71 +131,43 @@ namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
             }
         }
 
-        private void TriggerDamageTick()
+        private void EmitTargetsTick()
         {
-            for (int i = m_InsideTanks.Count - 1; i >= 0; i--)
+            m_TickBatch.Clear();
+            for (int i = m_InsideTargets.Count - 1; i >= 0; i--)
             {
-                TankBrain tank = m_InsideTanks[i];
-                if (tank == null || !tank.IsAlive)
+                Component target = m_InsideTargets[i];
+                if (target == null || !EnemyTargetUtility.IsTargetAlive(target))
                 {
-                    m_InsideTanks.RemoveAt(i);
+                    m_InsideTargets.RemoveAt(i);
                     continue;
                 }
+                m_TickBatch.Add(target);
+            }
 
-                float attackValue = m_BossAttack > 0f ? m_BossAttack : 250f;
-                float tickDamage = attackValue * damagePerTickRatio;
-
-                DamageInfo info = new DamageInfo(
-                    m_Owner,
-                    tank,
-                    tickDamage,
-                    0f,
-                    tank.transform.position,
-                    sourceType: DamageSourceType.EnemyAttack);
-
-                tank.TakeDamage(info);
+            if (m_TickBatch.Count > 0)
+            {
+                OnTickTargetsDetected?.Invoke(this, m_TickBatch);
             }
         }
 
         private void OnTriggerEnter2D(Collider2D other)
         {
-            TankBrain tank = ResolveTank(other);
-            if (tank != null && !m_InsideTanks.Contains(tank))
+            if (EnemyTargetUtility.TryResolveTargetComponent(other, out Component target, out bool isAlive) && isAlive)
             {
-                m_InsideTanks.Add(tank);
+                if (!m_InsideTargets.Contains(target))
+                {
+                    m_InsideTargets.Add(target);
+                }
             }
         }
 
         private void OnTriggerExit2D(Collider2D other)
         {
-            TankBrain tank = ResolveTank(other);
-            if (tank != null)
+            if (EnemyTargetUtility.TryResolveTargetComponent(other, out Component target, out _))
             {
-                m_InsideTanks.Remove(tank);
+                m_InsideTargets.Remove(target);
             }
-        }
-
-        private static TankBrain ResolveTank(Collider2D col)
-        {
-            if (col == null) return null;
-            if (col.TryGetComponent<ColliderOwnerRef>(out var ownerRef) && ownerRef != null)
-            {
-                if (ownerRef.TryGetOwner<TankBrain>(out var directBrain) && directBrain != null)
-                    return directBrain;
-                if (ownerRef.Owner is TankBrain brain)
-                    return brain;
-                if (ownerRef.Owner is Component comp)
-                {
-                    var compBrain = comp.GetComponent<TankBrain>() ?? comp.GetComponentInParent<TankBrain>();
-                    if (compBrain != null) return compBrain;
-                }
-                if (ownerRef.Owner is GameObject go)
-                {
-                    var goBrain = go.GetComponent<TankBrain>() ?? go.GetComponentInParent<TankBrain>();
-                    if (goBrain != null) return goBrain;
-                }
-            }
-            return col.GetComponentInParent<TankBrain>();
         }
     }
 }

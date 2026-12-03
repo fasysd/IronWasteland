@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using IronWasteland.Core;
+using IronWasteland.Enemies.D1onk.VFX;
 using IronWasteland.Net;
 using IronWasteland.Tanks;
 using IronWasteland.Utilities;
@@ -117,8 +118,7 @@ namespace IronWasteland.Enemies.D1onk
         private readonly List<TankBrain> m_RewardInsideTanks = new List<TankBrain>();
         private readonly List<TankBrain> m_RewardOutsideTanks = new List<TankBrain>();
 
-        // Laser Coroutine tracking
-        private Coroutine m_LaserCoroutine;
+        private D1onkLazeNguyenToVFX m_ActiveLaserVfx;
 
         // Animator parameter hashes
         private static readonly int HashMoveSpeed = Animator.StringToHash("MoveSpeed");
@@ -495,18 +495,21 @@ namespace IronWasteland.Enemies.D1onk
 
             if (m_VfxController != null)
             {
-                m_VfxController.FireRandomBarrels(count, targetTransform, missileDmg);
+                var missiles = m_VfxController.FireRandomBarrels(count, targetTransform, missileDmg);
+                D1onkSkillHelper.BindMissiles(this, missiles, missileDmg);
             }
             else
             {
-                // Fallback nếu không có VFX Controller trong headless unit test: gây sát thương trực tiếp lên mục tiêu
-                if (target != null && target.IsAlive)
+                Vector2 dir = targetTransform != null
+                    ? ((Vector2)targetTransform.position - (Vector2)transform.position).normalized
+                    : Vector2.right;
+                for (int i = 0; i < count; i++)
                 {
-                    for (int i = 0; i < count; i++)
-                    {
-                        DamageInfo info = new DamageInfo(this, target, missileDmg, 0f, target.transform.position, sourceType: DamageSourceType.EnemyAttack);
-                        target.TakeDamage(info);
-                    }
+                    var go = new GameObject("D1onkMissile_Runtime");
+                    go.transform.position = transform.position;
+                    var missile = go.AddComponent<D1onkMissileProjectile>();
+                    missile.Initialize(dir, targetTransform, 12f, missileDmg, this);
+                    D1onkSkillHelper.BindMissile(this, missile, missileDmg);
                 }
             }
         }
@@ -551,17 +554,18 @@ namespace IronWasteland.Enemies.D1onk
             var (nearest, furthest) = FindNearestAndFurthestTanks();
 
             float atk = Stats != null ? Stats.Attack : 500f;
+            float impactDamage = atk * 1.50f;
 
             if (nearest != null)
             {
-                // Nhánh gần nhất: 150% ATK + giảm 20% DEF trong 5s
-                DamageInfo dmg = new DamageInfo(this, nearest, atk * 1.50f, 0f, nearest.transform.position, sourceType: DamageSourceType.EnemyAttack);
-                nearest.TakeDamage(dmg);
-
-                nearest.AddBonusStats("D1onk_TrungPhat_Def", null, new TankStats { Defense = -0.20f });
-                StartCoroutine(RemoveBonusAfterDelay(nearest, "D1onk_TrungPhat_Def", 5.0f));
-
-                m_VfxController?.PlayTrungPhat(nearest.transform.position, atk * 1.50f);
+                D1onkTrungPhatVFX vfx = m_VfxController?.PlayTrungPhat(nearest.transform.position, impactDamage);
+                if (vfx == null)
+                {
+                    var go = new GameObject("D1onkTrungPhat_Runtime");
+                    vfx = go.AddComponent<D1onkTrungPhatVFX>();
+                    vfx.Initialize(nearest.transform.position, impactDamage, this);
+                }
+                D1onkSkillHelper.BindTrungPhat(this, vfx, impactDamage, "D1onk_TrungPhat_Def", 5.0f);
             }
 
             // Nhánh xa nhất (chỉ kích hoạt khi có từ 2 Tank trở lên và khác Tank gần nhất)
@@ -578,7 +582,7 @@ namespace IronWasteland.Enemies.D1onk
 
         /// <summary>
         /// Kỹ năng 2: Laze Nguyên Tố (LazeNguyenTo):
-        /// - Phóng laser thiêu đốt mục tiêu xa nhất 5s (40% ATK mỗi 0.5s = 10 ticks).
+        /// - Phóng laser thiêu đốt theo hướng mục tiêu xa nhất 5s (40% ATK mỗi 0.5s qua event OnBeamTickTargetsDetected).
         /// - Kích hoạt bị động: Tạo 5 đạn truy đuổi.
         /// </summary>
         public void CastLazeNguyenTo()
@@ -592,11 +596,19 @@ namespace IronWasteland.Enemies.D1onk
 
             if (target != null)
             {
+                StopLaser();
                 Vector3 dir = (target.transform.position - transform.position).normalized;
-                m_VfxController?.PlayLazeNguyenTo(dir, 5.0f, (Stats != null ? Stats.Attack : 500f) * 0.80f);
-
-                if (m_LaserCoroutine != null) StopCoroutine(m_LaserCoroutine);
-                m_LaserCoroutine = StartCoroutine(LaserDamageTicks(target, 5.0f, 0.5f));
+                float dps = (Stats != null ? Stats.Attack : 500f) * 0.80f;
+                D1onkLazeNguyenToVFX vfx = m_VfxController?.PlayLazeNguyenTo(dir, 5.0f, dps);
+                if (vfx == null)
+                {
+                    var go = new GameObject("D1onkLaze_Runtime");
+                    go.transform.position = transform.position;
+                    vfx = go.AddComponent<D1onkLazeNguyenToVFX>();
+                    vfx.Initialize(dir, 5.0f, dps, this);
+                }
+                m_ActiveLaserVfx = vfx;
+                D1onkSkillHelper.BindLazeNguyenTo(this, vfx);
             }
 
             // Bị động: Tạo 5 đạn truy đuổi
@@ -604,30 +616,10 @@ namespace IronWasteland.Enemies.D1onk
             IronWasteland.UI.BossActionAnnouncer.Announce("LAZE NGUYÊN TỐ", "Bắn tia laser thiêu đốt mục tiêu xa nhất!");
         }
 
-        private IEnumerator LaserDamageTicks(TankBrain target, float duration, float interval)
-        {
-            float elapsed = 0f;
-            float atk = Stats != null ? Stats.Attack : 500f;
-            float tickDmg = atk * 0.40f;
-
-            while (elapsed < duration)
-            {
-                yield return new WaitForSeconds(interval);
-                elapsed += interval;
-
-                if (target != null && target.IsAlive)
-                {
-                    DamageInfo info = new DamageInfo(this, target, tickDmg, 0f, target.transform.position, sourceType: DamageSourceType.EnemyAttack);
-                    target.TakeDamage(info);
-                }
-            }
-            m_LaserCoroutine = null;
-        }
-
         /// <summary>
         /// Kỹ năng 3: Tỏa Nhiệt Diện Rộng (ToaNhietDienRong):
-        /// - Nổ sóng nhiệt toàn map gây 100% ATK.
-        /// - Tank chịu đòn đầu x2 sát thương (200% ATK), các Tank sau giảm dần (1.7x, 1.3x, 1.0x).
+        /// - Bung sóng nhiệt mở rộng phát hiện mục tiêu qua event OnPulseTargetsDetected.
+        /// - Brain tính sát thương giảm dần (2.0x, 1.7x, 1.3x, 1.0x) và đẩy lùi Knockback.
         /// - Kích hoạt bị động: Tạo 5 đạn truy đuổi.
         /// </summary>
         public void CastToaNhietDienRong()
@@ -637,24 +629,15 @@ namespace IronWasteland.Enemies.D1onk
             TriggerAnimator(HashToaNhietDienRong);
 
             float atk = Stats != null ? Stats.Attack : 500f;
-            m_VfxController?.PlayToaNhietDienRong(atk);
-
-            // Sắp xếp các Tank theo thứ tự từ gần đến xa
-            var sortedTanks = GetSortedTanksByDistance();
-            float[] multipliers = { 2.0f, 1.7f, 1.3f, 1.0f };
-
-            for (int i = 0; i < sortedTanks.Count; i++)
+            D1onkToaNhietDienRongVFX vfx = m_VfxController?.PlayToaNhietDienRong(atk);
+            if (vfx == null)
             {
-                TankBrain t = sortedTanks[i];
-                if (t != null && t.IsAlive)
-                {
-                    float mult = i < multipliers.Length ? multipliers[i] : 1.0f;
-                    float finalDmg = atk * mult;
-
-                    DamageInfo info = new DamageInfo(this, t, finalDmg, 0f, t.transform.position, sourceType: DamageSourceType.EnemyAttack);
-                    t.TakeDamage(info);
-                }
+                var go = new GameObject("D1onkToaNhiet_Runtime");
+                go.transform.position = transform.position;
+                vfx = go.AddComponent<D1onkToaNhietDienRongVFX>();
+                vfx.Initialize(atk, this);
             }
+            D1onkSkillHelper.BindToaNhietDienRong(this, vfx, atk);
 
             // Bị động: Tạo 5 đạn truy đuổi
             FirePassiveMissiles(5);
@@ -768,6 +751,8 @@ namespace IronWasteland.Enemies.D1onk
             // Trong chế độ solo, thử thách thực hiện ở BÊN TRONG Pháo Hạm thay vì bên ngoài như chế độ COOP
             Vector2 challengeCenter = isCoop ? (Vector2)transform.position : effectiveCockpitCenter;
             m_CoopChallenges.Initialize(this, challengeCenter, isSolo: !isCoop);
+            m_CoopChallenges.OnRedBeamTickHit -= HandleRedBeamTickHit;
+            m_CoopChallenges.OnRedBeamTickHit += HandleRedBeamTickHit;
 
             m_SubArena.InitializeArena(this, m_CoopChallenges, isCoop, effectiveCockpitCenter);
 
@@ -852,6 +837,7 @@ namespace IronWasteland.Enemies.D1onk
 
             if (m_CoopChallenges != null)
             {
+                m_CoopChallenges.OnRedBeamTickHit -= HandleRedBeamTickHit;
                 m_CoopChallenges.Cleanup();
                 if (Application.isPlaying) Destroy(m_CoopChallenges.gameObject);
                 else DestroyImmediate(m_CoopChallenges.gameObject);
@@ -946,6 +932,7 @@ namespace IronWasteland.Enemies.D1onk
 
             if (m_CoopChallenges != null)
             {
+                m_CoopChallenges.OnRedBeamTickHit -= HandleRedBeamTickHit;
                 m_CoopChallenges.Cleanup();
                 if (Application.isPlaying) Destroy(m_CoopChallenges.gameObject);
                 else DestroyImmediate(m_CoopChallenges.gameObject);
@@ -1105,23 +1092,6 @@ namespace IronWasteland.Enemies.D1onk
             return (nearest, furthest);
         }
 
-        private List<TankBrain> GetSortedTanksByDistance()
-        {
-            var tanks = UnityEngine.Object.FindObjectsByType<TankBrain>(FindObjectsSortMode.None);
-            var list = new List<TankBrain>();
-            for (int i = 0; i < tanks.Length; i++)
-            {
-                if (IsTankEligibleForOutsideBoss(tanks[i]))
-                {
-                    list.Add(tanks[i]);
-                }
-            }
-            list.Sort((a, b) =>
-                Vector2.Distance(transform.position, a.transform.position).CompareTo(
-                Vector2.Distance(transform.position, b.transform.position)));
-            return list;
-        }
-
         private IEnumerator RemoveBonusAfterDelay(TankBrain tank, string key, float delay)
         {
             yield return new WaitForSeconds(delay);
@@ -1131,12 +1101,20 @@ namespace IronWasteland.Enemies.D1onk
             }
         }
 
+        private void HandleRedBeamTickHit(TankBrain blockingTank, float damageRatio)
+        {
+            if (blockingTank == null || !EnemyTargetUtility.IsTargetAlive(blockingTank)) return;
+
+            float bossAtk = Stats != null ? Stats.Attack : 500f;
+            EnemyTargetUtility.TryDealDamage(this, blockingTank, bossAtk * damageRatio, blockingTank.transform.position);
+        }
+
         private void StopLaser()
         {
-            if (m_LaserCoroutine != null)
+            if (m_ActiveLaserVfx != null)
             {
-                StopCoroutine(m_LaserCoroutine);
-                m_LaserCoroutine = null;
+                m_ActiveLaserVfx.StopLaser();
+                m_ActiveLaserVfx = null;
             }
         }
 
@@ -1172,6 +1150,7 @@ namespace IronWasteland.Enemies.D1onk
             }
             if (m_CoopChallenges != null)
             {
+                m_CoopChallenges.OnRedBeamTickHit -= HandleRedBeamTickHit;
                 m_CoopChallenges.Cleanup();
                 if (Application.isPlaying) Destroy(m_CoopChallenges.gameObject);
                 else DestroyImmediate(m_CoopChallenges.gameObject);

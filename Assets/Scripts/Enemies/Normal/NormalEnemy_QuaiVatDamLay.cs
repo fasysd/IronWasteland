@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using IronWasteland.Core;
 using IronWasteland.Net;
@@ -9,12 +8,12 @@ namespace IronWasteland.Enemies.Normal
 {
     /// <summary>
     /// Quái Vật Đầm Lầy - Kẻ địch thường có di chuyển và tìm đường.
-    /// Kỹ năng đặc trưng:
-    /// - Khi mục tiêu trong phạm vi A và hết hồi chiêu: Lao vào mục tiêu với tốc độ cao.
-    /// - Va chạm được kiểm soát hoàn toàn thông qua ColliderOwnerRef (Model hoặc Hitbox riêng).
-    /// - Khi va chạm mục tiêu: gây 100% sát thương tấn công và tạo một vùng đầm lầy.
-    /// - Vùng đầm lầy làm giảm 50% tốc độ xe tăng khi ở bên trong (hết làm chậm khi ra ngoài)
-    ///   và tự động phát nổ sau một khoảng thời gian gây 100% sát thương tấn công.
+    /// Luồng kiến trúc chuẩn:
+    /// - Xác định mục tiêu & di chuyển tiếp cận (NormalEnemy_BaseChaser).
+    /// - Trong phạm vi B: kích hoạt đối tượng kỹ năng Skill_Charge_QuaiVatDamLay.
+    /// - Lắng nghe event OnChargeFinished → spawn SwampZone_QuaiVatDamLay.
+    /// - Lắng nghe event OnTargetEntered / OnTargetExited / OnTargetsDetected từ SwampZone
+    ///   để Brain trực tiếp áp/gỡ làm chậm và gây sát thương.
     /// </summary>
     [DisallowMultipleComponent]
     public class NormalEnemy_QuaiVatDamLay : NormalEnemy_BaseChaser
@@ -25,6 +24,9 @@ namespace IronWasteland.Enemies.Normal
 
         [Tooltip("ColliderOwnerRef quản lý va chạm khi lao (nếu để trống sẽ tự động dùng ColliderOwnerRef của Model).")]
         [SerializeField] private ColliderOwnerRef chargeColliderRef;
+
+        [Tooltip("Đối tượng kỹ năng điều khiển pha lao (nếu để trống sẽ tự tìm hoặc gắn runtime).")]
+        [SerializeField] private Skill_Charge_QuaiVatDamLay chargeSkill;
 
         [Tooltip("Tốc độ khi lao vào mục tiêu (m/s).")]
         [SerializeField, Min(5f)] private float chargeSpeed = 10f;
@@ -41,8 +43,8 @@ namespace IronWasteland.Enemies.Normal
         [SerializeField, ReadOnly] private int activeZoneCount;
         [SerializeField, ReadOnly] private int pooledZoneCount;
 
-        private Coroutine m_ChargeCoroutine;
-        private TankBrain m_HitTankInCharge;
+        private string m_SwampSlowKey;
+        private readonly Dictionary<TankBrain, int> m_TankZoneOverlapCounts = new Dictionary<TankBrain, int>();
         private readonly Queue<SwampZone_QuaiVatDamLay> m_ZonePool = new Queue<SwampZone_QuaiVatDamLay>();
         private readonly List<SwampZone_QuaiVatDamLay> m_ActiveZones = new List<SwampZone_QuaiVatDamLay>();
 
@@ -60,6 +62,8 @@ namespace IronWasteland.Enemies.Normal
         {
             base.Awake();
 
+            m_SwampSlowKey = "Swamp_Slow_" + System.Guid.NewGuid().ToString("N");
+
             if (zoneTemplate == null)
             {
                 zoneTemplate = GetComponentInChildren<SwampZone_QuaiVatDamLay>(true);
@@ -74,42 +78,32 @@ namespace IronWasteland.Enemies.Normal
             {
                 chargeColliderRef = Model.OwnerRef;
             }
-        }
 
-        private void OnEnable()
-        {
-            if (chargeColliderRef != null && (Model == null || chargeColliderRef != Model.OwnerRef))
+            if (chargeSkill == null)
             {
-                chargeColliderRef.Contact += HandleChargeContact;
-            }
-        }
-
-        private void OnDisable()
-        {
-            if (chargeColliderRef != null && (Model == null || chargeColliderRef != Model.OwnerRef))
-            {
-                chargeColliderRef.Contact -= HandleChargeContact;
+                chargeSkill = GetComponent<Skill_Charge_QuaiVatDamLay>() ?? GetComponentInChildren<Skill_Charge_QuaiVatDamLay>(true);
+                if (chargeSkill == null)
+                {
+                    chargeSkill = gameObject.AddComponent<Skill_Charge_QuaiVatDamLay>();
+                }
             }
 
-            m_HitTankInCharge = null;
+            chargeSkill.Configure(chargeColliderRef, GetComponent<Rigidbody2D>());
+            chargeSkill.OnChargeFinished += HandleChargeFinished;
+        }
+
+        protected override void OnRespawnReset()
+        {
+            chargeSkill?.CancelCharge();
+            isCharging = false;
+            currentCooldownTimer = 0f;
+            ClearAllAppliedSlows();
         }
 
         protected override void OnContact(ColliderOwnerRef other)
         {
             base.OnContact(other);
-            HandleChargeContact(other);
-        }
-
-        private void HandleChargeContact(ColliderOwnerRef other)
-        {
-            if (isCharging && m_HitTankInCharge == null && other != null)
-            {
-                TankBrain tank = ResolveTankBrain(other);
-                if (tank != null && tank.IsAlive)
-                {
-                    m_HitTankInCharge = tank;
-                }
-            }
+            chargeSkill?.NotifyContact(other);
         }
 
         protected override bool OnTickTimers(float deltaTime)
@@ -139,97 +133,19 @@ namespace IronWasteland.Enemies.Normal
 
         public void StartCharge(Vector2 targetPosition)
         {
-            if (isCharging) return;
+            if (isCharging || chargeSkill == null) return;
 
-            if (m_ChargeCoroutine != null)
-            {
-                StopCoroutine(m_ChargeCoroutine);
-            }
-
-            m_ChargeCoroutine = StartCoroutine(ChargeRoutine(targetPosition));
-        }
-
-        private IEnumerator ChargeRoutine(Vector2 targetPosition)
-        {
             isCharging = true;
-            m_HitTankInCharge = null;
             movementAgent?.Stop();
-
-            // 1. Xoay người về phía mục tiêu
             RotateTowards(targetPosition);
-
-            // 2. Chờ chuẩn bị lao (windup)
-            if (chargeWindup > 0f)
-            {
-                yield return new WaitForSeconds(chargeWindup);
-            }
-
-            // 3. Thực hiện pha lao nhanh tới vị trí mục tiêu
-            Rigidbody2D body = GetComponent<Rigidbody2D>();
-            float maxChargeDuration = 1.2f;
-            float elapsed = 0f;
-
-            while (elapsed < maxChargeDuration)
-            {
-                // Bị Root/Stun: huỷ pha lao, đứng yên.
-                if (IsMovementLocked)
-                {
-                    if (body != null) body.linearVelocity = Vector2.zero;
-                    break;
-                }
-
-                elapsed += Time.deltaTime;
-                Vector2 currentPos = transform.position;
-                Vector2 nextPos = Vector2.MoveTowards(currentPos, targetPosition, chargeSpeed * Time.deltaTime);
-
-                if (body != null)
-                {
-                    body.MovePosition(nextPos);
-                }
-                transform.position = nextPos;
-
-                // Kiểm tra va chạm xe tăng thông qua ColliderOwnerRef
-                TankBrain hitTank = m_HitTankInCharge ?? CheckTankFromOwnerRef();
-                if (hitTank != null && hitTank.IsAlive)
-                {
-                    // Dừng pha lao ngay khi va chạm mục tiêu
-                    break;
-                }
-
-                if (Vector2.Distance(nextPos, targetPosition) <= 0.25f)
-                {
-                    break;
-                }
-
-                yield return null;
-            }
-
-            // 4. Tạo vùng đầm lầy tại vị trí kết thúc pha lao
-            SpawnSwampZone(transform.position);
-
-            // 5. Kết thúc pha lao và kích hoạt hồi chiêu
-            isCharging = false;
-            m_HitTankInCharge = null;
-            m_ChargeCoroutine = null;
-            currentCooldownTimer = skillCooldown;
+            chargeSkill.StartCharge(targetPosition, chargeSpeed, chargeWindup, () => IsMovementLocked);
         }
 
-        private TankBrain CheckTankFromOwnerRef()
+        private void HandleChargeFinished(Skill_Charge_QuaiVatDamLay skill, Vector2 endPosition)
         {
-            ColliderOwnerRef targetOwnerRef = chargeColliderRef != null ? chargeColliderRef : (Model != null ? Model.OwnerRef : null);
-            if (targetOwnerRef == null) return null;
-
-            foreach (Collider2D col in targetOwnerRef.GetTriggerColliders())
-            {
-                if (col == null) continue;
-                TankBrain tank = ResolveTankBrain(col);
-                if (tank != null && tank.IsAlive)
-                {
-                    return tank;
-                }
-            }
-
-            return null;
+            SpawnSwampZone(endPosition);
+            isCharging = false;
+            currentCooldownTimer = skillCooldown;
         }
 
         private void SpawnSwampZone(Vector2 position)
@@ -252,12 +168,50 @@ namespace IronWasteland.Enemies.Normal
             {
                 zone = Instantiate(zoneTemplate, null);
                 zone.OnTargetsDetected += HandleZoneTargetsDetected;
+                zone.OnTargetEntered += HandleZoneTargetEntered;
+                zone.OnTargetExited += HandleZoneTargetExited;
             }
 
             zone.SpawnAt(position, ReturnZoneToPool);
             // Online: client chỉ dựng bản sao visual của vùng, tự thu hồi khi host trả vùng về pool.
             NetVisualSpawn.Follow(zoneTemplate != null ? zoneTemplate.gameObject : null, zone.gameObject);
             m_ActiveZones.Add(zone);
+        }
+
+        private void HandleZoneTargetEntered(SwampZone_QuaiVatDamLay zone, Component target)
+        {
+            if (target is not TankBrain tank || !tank.IsAlive) return;
+
+            m_TankZoneOverlapCounts.TryGetValue(tank, out int count);
+            m_TankZoneOverlapCounts[tank] = count + 1;
+
+            if (count == 0)
+            {
+                float slowPercent = zone != null ? zone.SlowPercent : 0.4f;
+                float slowAmount = tank.BaseStats.MoveSpeed * slowPercent;
+                tank.AddBonusStats(m_SwampSlowKey, new TankStats { MoveSpeed = -slowAmount });
+            }
+        }
+
+        private void HandleZoneTargetExited(SwampZone_QuaiVatDamLay zone, Component target)
+        {
+            if (target is not TankBrain tank) return;
+
+            if (!m_TankZoneOverlapCounts.TryGetValue(tank, out int count)) return;
+
+            count--;
+            if (count <= 0)
+            {
+                m_TankZoneOverlapCounts.Remove(tank);
+                if (tank != null)
+                {
+                    tank.RemoveBonusStats(m_SwampSlowKey);
+                }
+            }
+            else
+            {
+                m_TankZoneOverlapCounts[tank] = count;
+            }
         }
 
         private void HandleZoneTargetsDetected(SwampZone_QuaiVatDamLay zone, HashSet<Component> targets)
@@ -283,6 +237,18 @@ namespace IronWasteland.Enemies.Normal
             m_ZonePool.Enqueue(zone);
         }
 
+        private void ClearAllAppliedSlows()
+        {
+            foreach (KeyValuePair<TankBrain, int> pair in m_TankZoneOverlapCounts)
+            {
+                if (pair.Key != null)
+                {
+                    pair.Key.RemoveBonusStats(m_SwampSlowKey);
+                }
+            }
+            m_TankZoneOverlapCounts.Clear();
+        }
+
         public void RotateTowards(Vector2 targetPosition)
         {
             Vector2 dir = targetPosition - (Vector2)transform.position;
@@ -295,69 +261,31 @@ namespace IronWasteland.Enemies.Normal
             }
         }
 
-        private TankBrain ResolveTankBrain(ColliderOwnerRef targetRef)
-        {
-            if (targetRef == null) return null;
-
-            if (targetRef.TryGetOwner<TankBrain>(out TankBrain brain) && brain != null)
-            {
-                return brain;
-            }
-
-            if (targetRef.Owner is TankBrain directBrain)
-            {
-                return directBrain;
-            }
-
-            if (targetRef.Owner is Component comp)
-            {
-                TankBrain compBrain = comp.GetComponent<TankBrain>() ?? comp.GetComponentInParent<TankBrain>();
-                if (compBrain != null) return compBrain;
-            }
-            else if (targetRef.Owner is GameObject go)
-            {
-                TankBrain goBrain = go.GetComponent<TankBrain>() ?? go.GetComponentInParent<TankBrain>();
-                if (goBrain != null) return goBrain;
-            }
-
-            return null;
-        }
-
-        private TankBrain ResolveTankBrain(Collider2D col)
-        {
-            if (col == null) return null;
-
-            ColliderOwnerRef targetRef = ColliderOwnerRef.FromCollider(col);
-            if (targetRef != null)
-            {
-                TankBrain fromRef = ResolveTankBrain(targetRef);
-                if (fromRef != null) return fromRef;
-            }
-
-            return col.GetComponentInParent<TankBrain>();
-        }
-
         protected override void Die()
         {
-            if (m_ChargeCoroutine != null)
-            {
-                StopCoroutine(m_ChargeCoroutine);
-                m_ChargeCoroutine = null;
-            }
+            chargeSkill?.CancelCharge();
             isCharging = false;
-            m_HitTankInCharge = null;
 
             base.Die();
         }
 
         protected virtual void OnDestroy()
         {
+            if (chargeSkill != null)
+            {
+                chargeSkill.OnChargeFinished -= HandleChargeFinished;
+            }
+
+            ClearAllAppliedSlows();
+
             while (m_ZonePool.Count > 0)
             {
                 SwampZone_QuaiVatDamLay pooled = m_ZonePool.Dequeue();
                 if (pooled != null && pooled != zoneTemplate)
                 {
                     pooled.OnTargetsDetected -= HandleZoneTargetsDetected;
+                    pooled.OnTargetEntered -= HandleZoneTargetEntered;
+                    pooled.OnTargetExited -= HandleZoneTargetExited;
                     Destroy(pooled.gameObject);
                 }
             }
@@ -367,6 +295,8 @@ namespace IronWasteland.Enemies.Normal
                 if (m_ActiveZones[i] != null && m_ActiveZones[i] != zoneTemplate)
                 {
                     m_ActiveZones[i].OnTargetsDetected -= HandleZoneTargetsDetected;
+                    m_ActiveZones[i].OnTargetEntered -= HandleZoneTargetEntered;
+                    m_ActiveZones[i].OnTargetExited -= HandleZoneTargetExited;
                     Destroy(m_ActiveZones[i].gameObject);
                 }
             }

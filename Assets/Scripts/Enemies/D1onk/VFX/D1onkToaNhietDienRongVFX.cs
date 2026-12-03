@@ -1,14 +1,13 @@
 using System;
-using IronWasteland.Core;
-using IronWasteland.Tanks;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace IronWasteland.Enemies.D1onk.VFX
 {
     /// <summary>
-    /// VFX Kỹ năng Tỏa Nhiệt Diện Rộng (ToaNhietDienRong):
-    /// Sóng nhiệt áp suất cao bung tỏa dạng vòng tròn hình xuyến mở rộng từ tâm D1onk,
-    /// kèm tia lửa đỏ cam, khói nhiệt cuộn trào và đẩy lùi xe tank.
+    /// Kỹ năng Tỏa Nhiệt Diện Rộng (ToaNhietDienRong):
+    /// - Mở rộng vòng sóng nhiệt từ tâm và phát hiện các mục tiêu mới chạm sóng qua EnemyTargetUtility.
+    /// - KHÔNG tự gây sát thương và KHÔNG tự gọi rb.AddForce: chỉ bắn event OnPulseTargetsDetected về Brain/Heart.
     /// </summary>
     [DisallowMultipleComponent]
     public class D1onkToaNhietDienRongVFX : MonoBehaviour
@@ -20,12 +19,15 @@ namespace IronWasteland.Enemies.D1onk.VFX
         [Tooltip("Thời gian mở rộng sóng nhiệt từ 0 đến maxRadius (giây).")]
         [SerializeField, Min(0.2f)] private float expansionDuration = 1.0f;
 
-        [Tooltip("Lực đẩy lùi đối với xe tank (m/s).")]
+        [Tooltip("Lực / khoảng cách đẩy lùi tham chiếu cho Brain khi sóng chạm Tank.")]
         [SerializeField, Min(0f)] private float knockbackForce = 6f;
 
         [Header("Components")]
         [SerializeField] private SpriteRenderer heatRingSprite;
         [SerializeField] private ParticleSystem emberParticles;
+
+        /// <summary>Kích hoạt khi sóng nhiệt chạm một đợt mục tiêu mới (mỗi mục tiêu tối đa 1 lần trong 1 lần tung chiêu).</summary>
+        public event Action<D1onkToaNhietDienRongVFX, HashSet<Component>> OnPulseTargetsDetected;
 
         private float m_Timer = 0f;
         private float m_CurrentRadius = 0f;
@@ -33,10 +35,13 @@ namespace IronWasteland.Enemies.D1onk.VFX
         private float m_Damage = 40f;
         private EnemyBrain m_Owner = null;
         private Action m_OnComplete = null;
-        private readonly System.Collections.Generic.HashSet<TankBrain> m_DamagedTanks = new System.Collections.Generic.HashSet<TankBrain>();
+        private readonly HashSet<Component> m_DetectedTargets = new HashSet<Component>();
+        private readonly HashSet<Component> m_NewlyDetectedBatch = new HashSet<Component>();
 
         public float CurrentRadius => m_CurrentRadius;
         public float MaxRadius => maxRadius;
+        public float KnockbackForce => knockbackForce;
+        public float Damage => m_Damage;
         public bool IsActive => m_IsActive;
 
         public void Initialize(float damage = 40f, EnemyBrain owner = null, Action onComplete = null)
@@ -47,7 +52,7 @@ namespace IronWasteland.Enemies.D1onk.VFX
             m_Timer = 0f;
             m_CurrentRadius = 0.5f;
             m_IsActive = true;
-            m_DamagedTanks.Clear();
+            m_DetectedTargets.Clear();
 
             if (heatRingSprite != null)
             {
@@ -68,9 +73,6 @@ namespace IronWasteland.Enemies.D1onk.VFX
             ManualTick(Time.deltaTime);
         }
 
-        /// <summary>
-        /// Tiến trình mở rộng sóng nhiệt. Hỗ trợ unit test.
-        /// </summary>
         public void ManualTick(float dt)
         {
             if (!m_IsActive) return;
@@ -88,8 +90,7 @@ namespace IronWasteland.Enemies.D1onk.VFX
                 heatRingSprite.color = c;
             }
 
-            // Quét và gây sát thương các tank trong phạm vi sóng nhiệt
-            DamageAndKnockbackTanks(m_CurrentRadius);
+            DetectNewlyReachedTargets(m_CurrentRadius);
 
             if (progress >= 1f)
             {
@@ -103,32 +104,27 @@ namespace IronWasteland.Enemies.D1onk.VFX
             }
         }
 
-        private void DamageAndKnockbackTanks(float radius)
+        private void DetectNewlyReachedTargets(float radius)
         {
+            m_NewlyDetectedBatch.Clear();
+
             Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, radius);
             foreach (var h in hits)
             {
                 if (h == null || h.GetComponentInParent<EnemyBrain>() != null) continue;
 
-                TankBrain tank = D1onkMissileProjectile.ResolveTankBrain(h);
-                if (tank != null && tank.IsAlive && !m_DamagedTanks.Contains(tank))
+                if (EnemyTargetUtility.TryResolveTargetComponent(h, out Component target, out bool isAlive) && isAlive)
                 {
-                    m_DamagedTanks.Add(tank);
-
-                    if (m_Damage > 0f)
+                    if (m_DetectedTargets.Add(target))
                     {
-                        DamageInfo info = new DamageInfo(m_Owner, tank, m_Damage, 0f, tank.transform.position, sourceType: DamageSourceType.EnemyAttack);
-                        tank.TakeDamage(info);
-                    }
-
-                    // Đẩy lùi tank ra xa tâm vụ nổ
-                    if (knockbackForce > 0f && tank.TryGetComponent<Rigidbody2D>(out var rb) && rb != null)
-                    {
-                        Vector2 pushDir = ((Vector2)tank.transform.position - (Vector2)transform.position).normalized;
-                        if (pushDir.sqrMagnitude < 0.01f) pushDir = Vector2.up;
-                        rb.AddForce(pushDir * knockbackForce, ForceMode2D.Impulse);
+                        m_NewlyDetectedBatch.Add(target);
                     }
                 }
+            }
+
+            if (m_NewlyDetectedBatch.Count > 0)
+            {
+                OnPulseTargetsDetected?.Invoke(this, m_NewlyDetectedBatch);
             }
         }
     }

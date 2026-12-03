@@ -553,6 +553,17 @@ namespace IronWasteland.Enemies
             }
 
             hitbox.Initialize(this, Stats != null ? Stats.Attack : 120f, customRadius: slashRange);
+            hitbox.OnTargetHit += HandleSlashHitboxTargetHit;
+        }
+
+        private void HandleSlashHitboxTargetHit(DeadlandSlashHitbox hitbox, Component target)
+        {
+            if (!EnemyTargetUtility.IsTargetAlive(target)) return;
+
+            float bossAtk = Stats != null ? Stats.Attack : 120f;
+            float ratio = hitbox != null ? hitbox.GetDamageRatio(target) : 1.0f;
+            float finalDamage = bossAtk * ratio;
+            EnemyTargetUtility.TryDealDamage(this, target, finalDamage, target.transform.position);
         }
 
         /// <summary>
@@ -602,23 +613,29 @@ namespace IronWasteland.Enemies
                 {
                     float currentAngle = (startAngle + angleStep * i) * Mathf.Deg2Rad;
                     Vector2 dir = new Vector2(Mathf.Cos(currentAngle), Mathf.Sin(currentAngle));
+                    DeadlandSoulProjectile spawnedProj = null;
 
                     if (m_VfxController != null)
                     {
-                        m_VfxController.SpawnSoulProjectile(transform.position, target.transform, dir, speed: soulProjectileSpeed, damage: projDamage, owner: this);
+                        spawnedProj = m_VfxController.SpawnSoulProjectile(transform.position, target.transform, dir, speed: soulProjectileSpeed, damage: projDamage, owner: this);
                     }
                     else if (soulProjectilePrefab != null)
                     {
                         GameObject go = Instantiate(soulProjectilePrefab, transform.position, Quaternion.identity);
-                        DeadlandSoulProjectile proj = go.GetComponent<DeadlandSoulProjectile>();
-                        if (proj != null)
+                        spawnedProj = go.GetComponent<DeadlandSoulProjectile>();
+                        if (spawnedProj != null)
                         {
-                            proj.Initialize(target.transform, dir, speed: soulProjectileSpeed, damage: projDamage, owner: this);
+                            spawnedProj.Initialize(target.transform, dir, speed: soulProjectileSpeed, damage: projDamage, owner: this);
                         }
                     }
                     else
                     {
                         SpawnFallbackSoulProjectile(target, dir, projDamage);
+                    }
+
+                    if (spawnedProj != null)
+                    {
+                        spawnedProj.OnTargetHit += HandleSoulProjectileHit;
                     }
 
                     netState?.BroadcastVfx("SoulProjectile", transform.position, 0f, dir, soulProjectileSpeed, 0f);
@@ -701,7 +718,6 @@ namespace IronWasteland.Enemies
 
         private void ApplySoulSummonPulseSlow()
         {
-            // Nếu có prefab pulse area chuyên biệt -> spawn và để collider trigger tự xử lý
             if (soulSummonPulsePrefab != null)
             {
                 GameObject pulseObj = Instantiate(soulSummonPulsePrefab, transform.position, Quaternion.identity);
@@ -709,9 +725,31 @@ namespace IronWasteland.Enemies
                 if (area != null)
                 {
                     area.Initialize(this, soulPulseRadius, soulPulseSlowRatio, soulPulseSlowDuration);
+                    area.OnTargetHit += HandleSoulPulseTargetHit;
                 }
                 return;
             }
+        }
+
+        private void HandleSoulPulseTargetHit(SoulSummonPulseArea area, Component target)
+        {
+            if (target is TankBrain tank && tank.IsAlive)
+            {
+                float ratio = area != null ? area.SlowRatio : soulPulseSlowRatio;
+                float duration = area != null ? area.SlowDuration : soulPulseSlowDuration;
+                TankSlowDebuff.Apply(tank, ratio, duration);
+            }
+        }
+
+        private void HandleSoulProjectileHit(DeadlandSoulProjectile proj, Component target)
+        {
+            if (proj != null) proj.OnTargetHit -= HandleSoulProjectileHit;
+            if (!EnemyTargetUtility.IsTargetAlive(target)) return;
+
+            float damage = (proj != null && proj.Damage > 0f)
+                ? proj.Damage
+                : (Stats != null ? Stats.Attack * soulProjectileDamageRatio : 0f);
+            EnemyTargetUtility.TryDealDamage(this, target, damage, target.transform.position);
         }
 
         private void SpawnFallbackSoulProjectile(TankBrain target, Vector2 dir, float damage)
@@ -779,16 +817,32 @@ namespace IronWasteland.Enemies
             }
 
             rift.Initialize(this, chapter1MinionPrefabs);
+            rift.OnTargetTriggered += HandleRiftTargetTriggered;
             rift.OnRiftDestroyed += HandleRiftDestroyed;
 
             m_ActiveRifts.Add(rift);
             return rift;
         }
 
+        private void HandleRiftTargetTriggered(SpatialRift rift, Component target)
+        {
+            if (!EnemyTargetUtility.IsTargetAlive(target)) return;
+
+            if (target is TankBrain tank)
+            {
+                IronWasteland.Net.NetTeleport.Move(tank, transform.position);
+            }
+
+            float bossAtk = Stats != null ? Stats.Attack : 120f;
+            float ratio = rift != null ? rift.DamageRatio : 1.0f;
+            EnemyTargetUtility.TryDealDamage(this, target, bossAtk * ratio, target.transform.position);
+        }
+
         private void HandleRiftDestroyed(SpatialRift rift)
         {
             if (rift != null)
             {
+                rift.OnTargetTriggered -= HandleRiftTargetTriggered;
                 rift.OnRiftDestroyed -= HandleRiftDestroyed;
                 m_ActiveRifts.Remove(rift);
             }
@@ -800,6 +854,7 @@ namespace IronWasteland.Enemies
             {
                 if (m_ActiveRifts[i] != null)
                 {
+                    m_ActiveRifts[i].OnTargetTriggered -= HandleRiftTargetTriggered;
                     m_ActiveRifts[i].OnRiftDestroyed -= HandleRiftDestroyed;
                     m_ActiveRifts[i].DestroyRift();
                 }
@@ -847,6 +902,15 @@ namespace IronWasteland.Enemies
             }
 
             m_DarkZoneArena.InitializeArena(this, darkZoneCoordinates);
+            m_DarkZoneArena.OnTrappedTankDied += HandleDarkZoneTrappedTankDied;
+        }
+
+        private void HandleDarkZoneTrappedTankDied(DarkZoneSubArena arena)
+        {
+            if (IsBurstActive)
+            {
+                ForceBurstFailure();
+            }
         }
 
         protected override void OnBurstStart()
@@ -1035,9 +1099,10 @@ namespace IronWasteland.Enemies
             while (m_CumulativeShieldLost >= healThreshold)
             {
                 m_CumulativeShieldLost -= healThreshold;
-                if (m_DarkZoneArena != null)
+                TankBrain trappedTank = m_DarkZoneArena != null ? m_DarkZoneArena.TrappedTank : null;
+                if (trappedTank != null && trappedTank.IsAlive && darkZoneHealRatio > 0f)
                 {
-                    m_DarkZoneArena.HealTrappedTank(darkZoneHealRatio);
+                    trappedTank.Heal(trappedTank.Stats.MaxHealth * darkZoneHealRatio);
                     healedDarkZone = true;
                 }
             }
@@ -1136,12 +1201,7 @@ namespace IronWasteland.Enemies
             }
 
             // 4. Trả Tank về sân chính và dọn dẹp DarkZone
-            if (m_DarkZoneArena != null)
-            {
-                m_DarkZoneArena.ReleaseTank();
-                m_DarkZoneArena.CleanupArena();
-                m_DarkZoneArena = null;
-            }
+            CleanupDarkZoneArena(releaseTank: true);
 
             IronWasteland.UI.BossActionAnnouncer.Announce(
                 "PHÁ GIẢI THÀNH CÔNG",
@@ -1197,12 +1257,7 @@ namespace IronWasteland.Enemies
             }
 
             // 2. Trả Tank về sân chính và dọn dẹp DarkZone
-            if (m_DarkZoneArena != null)
-            {
-                m_DarkZoneArena.ReleaseTank();
-                m_DarkZoneArena.CleanupArena();
-                m_DarkZoneArena = null;
-            }
+            CleanupDarkZoneArena(releaseTank: true);
 
             IronWasteland.UI.BossActionAnnouncer.Announce(
                 "PHÁ GIẢI THÀNH CÔNG",
@@ -1221,13 +1276,22 @@ namespace IronWasteland.Enemies
                 m_OriginalDefenseBeforeReward = -1f;
             }
 
-            if (m_DarkZoneArena != null)
-            {
-                m_DarkZoneArena.CleanupArena();
-                m_DarkZoneArena = null;
-            }
+            CleanupDarkZoneArena(releaseTank: false);
 
             DeactivateCardinalShieldAll();
+        }
+
+        private void CleanupDarkZoneArena(bool releaseTank)
+        {
+            if (m_DarkZoneArena == null) return;
+
+            m_DarkZoneArena.OnTrappedTankDied -= HandleDarkZoneTrappedTankDied;
+            if (releaseTank)
+            {
+                m_DarkZoneArena.ReleaseTank();
+            }
+            m_DarkZoneArena.CleanupArena();
+            m_DarkZoneArena = null;
         }
 
         public override void ResetBurstManual()

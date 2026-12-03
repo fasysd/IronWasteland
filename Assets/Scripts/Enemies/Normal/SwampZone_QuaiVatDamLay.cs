@@ -1,21 +1,18 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using IronWasteland.Tanks;
 using UnityEngine;
 
 namespace IronWasteland.Enemies.Normal
 {
     /// <summary>
     /// Vùng đầm lầy do Quái Vật Đầm Lầy tạo ra.
-    /// - Quản lý mục tiêu và va chạm 100% thông qua ColliderOwnerRef.
-    /// - KHÔNG chứa logic gây sát thương trực tiếp: Chỉ kích hoạt event trả về danh sách mục tiêu
-    ///   tìm được để EnemyBrain (hoặc component điều khiển) tự kích hoạt sát thương.
-    /// - Kích hoạt event trả mục tiêu 2 lần độc lập (không dùng chung danh sách target):
-    ///   + Lần 1: Khi vừa xuất hiện, sau khoảng delay ngắn để physics nạp trigger.
-    ///   + Lần 2: Khi hết thời gian tồn tại và phát nổ (trước khi Despawn).
-    /// - Trong thời gian tồn tại: làm giảm 50% tốc độ di chuyển của xe tăng trong vùng.
-    /// - Hiệu ứng giảm tốc lập tức biến mất ngay khi xe tăng đi ra khỏi vùng (ColliderOwnerRef.TriggerExit).
+    /// - Quản lý mục tiêu và va chạm 100% thông qua ColliderOwnerRef + EnemyTargetUtility.
+    /// - KHÔNG tự gây sát thương và KHÔNG tự áp/gỡ hiệu ứng làm chậm.
+    /// - Chỉ phát ra các event thuần túy để EnemyBrain xử lý sát thương và hiệu ứng:
+    ///   + OnTargetEntered / OnTargetExited: mục tiêu đi vào / rời khỏi vùng (hoặc khi vùng biến mất).
+    ///   + OnAppearTargets: mục tiêu có mặt khi vùng vừa xuất hiện.
+    ///   + OnExplodeTargets & OnTargetsDetected: mục tiêu có mặt khi vùng phát nổ.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Collider2D))]
@@ -27,7 +24,7 @@ namespace IronWasteland.Enemies.Normal
         [Tooltip("Thời gian tồn tại của vùng trước khi phát nổ và biến mất (giây).")]
         [SerializeField, Min(0.5f)] private float swampDuration = 3.0f;
 
-        [Tooltip("Tỷ lệ giảm tốc độ di chuyển khi xe tăng ở trong vùng (0.5 = giảm 50%).")]
+        [Tooltip("Tỷ lệ giảm tốc độ di chuyển (tham số cấu hình đọc bởi Brain, 0.4 = giảm 40%).")]
         [SerializeField, Range(0.1f, 0.9f)] private float slowPercent = 0.4f;
 
         [Tooltip("Thời gian chờ ngắn để physics nạp trigger collider khi vừa kích hoạt (giây).")]
@@ -41,33 +38,30 @@ namespace IronWasteland.Enemies.Normal
         [SerializeField] private Color activeColor = new Color(0.35f, 0.45f, 0.2f, 0.45f);
         [SerializeField] private Color warningColor = new Color(0.55f, 0.25f, 0.1f, 0.65f);
 
-        /// <summary>
-        /// Kích hoạt khi tìm được mục tiêu (cả khi xuất hiện lẫn khi phát nổ).
-        /// EnemyBrain đăng ký sự kiện này để kích hoạt sát thương.
-        /// </summary>
+        /// <summary>Kích hoạt khi vùng phát nổ trả về danh sách mục tiêu để Brain gây sát thương.</summary>
         public event Action<SwampZone_QuaiVatDamLay, HashSet<Component>> OnTargetsDetected;
 
-        /// <summary>
-        /// Kích hoạt riêng khi vừa xuất hiện (sau hitCheckDelay).
-        /// </summary>
+        /// <summary>Kích hoạt riêng khi vừa xuất hiện (sau hitCheckDelay).</summary>
         public event Action<SwampZone_QuaiVatDamLay, HashSet<Component>> OnAppearTargets;
 
-        /// <summary>
-        /// Kích hoạt riêng khi hết thời gian và phát nổ (trước khi Despawn).
-        /// </summary>
+        /// <summary>Kích hoạt riêng khi hết thời gian và phát nổ (trước khi Despawn).</summary>
         public event Action<SwampZone_QuaiVatDamLay, HashSet<Component>> OnExplodeTargets;
+
+        /// <summary>Kích hoạt khi một mục tiêu đi vào vùng đầm lầy để Brain áp hiệu ứng làm chậm.</summary>
+        public event Action<SwampZone_QuaiVatDamLay, Component> OnTargetEntered;
+
+        /// <summary>Kích hoạt khi một mục tiêu rời vùng (hoặc vùng biến mất / mục tiêu chết) để Brain gỡ hiệu ứng làm chậm.</summary>
+        public event Action<SwampZone_QuaiVatDamLay, Component> OnTargetExited;
 
         private Collider2D m_Collider;
         private ColliderOwnerRef m_OwnerRef;
         private Rigidbody2D m_Rigidbody;
         private float m_ElapsedTime;
         private bool m_IsActive;
-        private string m_SlowKey;
         private Coroutine m_AppearCoroutine;
         private Action<SwampZone_QuaiVatDamLay> m_OnDespawn;
 
-        // Quản lý riêng biệt cho hiệu ứng làm chậm
-        private readonly HashSet<TankBrain> m_SlowedTanks = new HashSet<TankBrain>();
+        private readonly HashSet<Component> m_TargetsInside = new HashSet<Component>();
 
         public float SwampDuration { get => swampDuration; set => swampDuration = value; }
         public float SlowPercent { get => slowPercent; set => slowPercent = value; }
@@ -80,7 +74,6 @@ namespace IronWasteland.Enemies.Normal
             m_OwnerRef = GetComponent<ColliderOwnerRef>();
             m_Rigidbody = GetComponent<Rigidbody2D>();
 
-            // Đảm bảo có Kinematic Rigidbody2D để trigger events (Enter/Exit) luôn tin cậy trong Unity 2D
             if (m_Rigidbody == null)
             {
                 m_Rigidbody = gameObject.AddComponent<Rigidbody2D>();
@@ -103,8 +96,6 @@ namespace IronWasteland.Enemies.Normal
             {
                 tankLayer = LayerMask.GetMask("Tank");
             }
-
-            m_SlowKey = "Swamp_Slow_" + System.Guid.NewGuid().ToString("N");
         }
 
         private void OnEnable()
@@ -125,7 +116,7 @@ namespace IronWasteland.Enemies.Normal
                 m_OwnerRef.TriggerStay -= HandleTriggerStay;
                 m_OwnerRef.TriggerExit -= HandleTriggerExited;
             }
-            ClearAllSlowDebuffs();
+            ClearTrackedTargets();
         }
 
         public void SpawnAt(Vector2 position, Action<SwampZone_QuaiVatDamLay> onDespawn = null)
@@ -134,7 +125,7 @@ namespace IronWasteland.Enemies.Normal
             m_OnDespawn = onDespawn;
             m_ElapsedTime = 0f;
             m_IsActive = true;
-            m_SlowedTanks.Clear();
+            m_TargetsInside.Clear();
 
             if (spriteRenderer != null)
             {
@@ -143,7 +134,6 @@ namespace IronWasteland.Enemies.Normal
 
             gameObject.SetActive(true);
 
-            // Quét mục tiêu lần 1 tại thời điểm xuất hiện
             if (m_AppearCoroutine != null)
             {
                 StopCoroutine(m_AppearCoroutine);
@@ -164,8 +154,14 @@ namespace IronWasteland.Enemies.Normal
 
             if (!m_IsActive) yield break;
 
-            // Quét target tại thời điểm xuất hiện (chỉ gây sát thương khi phát nổ sau 3s theo GDD)
             HashSet<Component> targets = GetCurrentTargets();
+            foreach (Component target in targets)
+            {
+                if (m_TargetsInside.Add(target))
+                {
+                    OnTargetEntered?.Invoke(this, target);
+                }
+            }
             OnAppearTargets?.Invoke(this, targets);
 
             m_AppearCoroutine = null;
@@ -177,7 +173,6 @@ namespace IronWasteland.Enemies.Normal
 
             m_ElapsedTime += Time.deltaTime;
 
-            // Cảnh báo phát nổ trong 0.8 giây cuối
             float timeLeft = swampDuration - m_ElapsedTime;
             if (spriteRenderer != null && timeLeft <= 0.8f)
             {
@@ -185,8 +180,7 @@ namespace IronWasteland.Enemies.Normal
                 spriteRenderer.color = Color.Lerp(activeColor, warningColor, t);
             }
 
-            // Kiểm tra an toàn debuff: nếu xe tăng đã chết hoặc không còn collider nào trong ColliderOwnerRef
-            ValidateSlowedTanks();
+            ValidateTargetsInside();
 
             if (m_ElapsedTime >= swampDuration)
             {
@@ -194,10 +188,6 @@ namespace IronWasteland.Enemies.Normal
             }
         }
 
-        /// <summary>
-        /// Quét và trả về danh sách các mục tiêu đang có mặt trong trigger của ColliderOwnerRef tại thời điểm hiện tại.
-        /// Sử dụng 100% ColliderOwnerRef. Không chứa logic gây sát thương.
-        /// </summary>
         public HashSet<Component> GetCurrentTargets()
         {
             var targets = new HashSet<Component>();
@@ -205,9 +195,6 @@ namespace IronWasteland.Enemies.Normal
             return targets;
         }
 
-        /// <summary>
-        /// Thu thập các mục tiêu (Tank và Điểm Sáng) đang có mặt trong trigger của ColliderOwnerRef nạp vào tập kết quả đã cấp.
-        /// </summary>
         public void CollectTargetsInZone(HashSet<Component> results)
         {
             if (results == null || m_OwnerRef == null) return;
@@ -230,35 +217,24 @@ namespace IronWasteland.Enemies.Normal
 
         private void ExplodeAndDespawn()
         {
-            // Quét lại target độc lập từ ColliderOwnerRef tại thời điểm nổ và kích hoạt event trả về EnemyBrain
             HashSet<Component> targets = GetCurrentTargets();
             OnExplodeTargets?.Invoke(this, targets);
             OnTargetsDetected?.Invoke(this, targets);
 
-            // Gỡ bỏ debuff và thu hồi về Pool
             Despawn();
         }
 
         private void HandleTriggerEntered(Collider2D other)
         {
-            if (!m_IsActive || other == null) return;
-
-            if (tankLayer.value != 0 && (tankLayer.value & (1 << other.gameObject.layer)) == 0)
-            {
-                return;
-            }
-
-            TankBrain tank = ResolveTankBrain(other);
-            if (tank != null && tank.IsAlive)
-            {
-                if (m_SlowedTanks.Add(tank))
-                {
-                    ApplySlowDebuff(tank);
-                }
-            }
+            TryNotifyEnter(other);
         }
 
         private void HandleTriggerStay(Collider2D other)
+        {
+            TryNotifyEnter(other);
+        }
+
+        private void TryNotifyEnter(Collider2D other)
         {
             if (!m_IsActive || other == null) return;
 
@@ -267,12 +243,11 @@ namespace IronWasteland.Enemies.Normal
                 return;
             }
 
-            TankBrain tank = ResolveTankBrain(other);
-            if (tank != null && tank.IsAlive)
+            if (EnemyTargetUtility.TryResolveTargetComponent(other, out Component target, out bool isAlive) && isAlive)
             {
-                if (m_SlowedTanks.Add(tank))
+                if (m_TargetsInside.Add(target))
                 {
-                    ApplySlowDebuff(tank);
+                    OnTargetEntered?.Invoke(this, target);
                 }
             }
         }
@@ -281,27 +256,26 @@ namespace IronWasteland.Enemies.Normal
         {
             if (other == null) return;
 
-            TankBrain tank = ResolveTankBrain(other);
-            if (tank != null && m_SlowedTanks.Contains(tank))
+            if (EnemyTargetUtility.TryResolveTargetComponent(other, out Component target, out _) && m_TargetsInside.Contains(target))
             {
-                // Kiểm tra xem xe tăng còn collider nào khác vẫn nằm trong ColliderOwnerRef không
-                if (!IsTankStillInZone(tank))
+                if (!IsTargetStillInZone(target))
                 {
-                    m_SlowedTanks.Remove(tank);
-                    RemoveSlowDebuff(tank);
+                    m_TargetsInside.Remove(target);
+                    OnTargetExited?.Invoke(this, target);
                 }
             }
         }
 
-        private bool IsTankStillInZone(TankBrain tank)
+        private bool IsTargetStillInZone(Component target)
         {
-            if (tank == null || !tank.IsAlive || m_OwnerRef == null) return false;
+            if (target == null || !EnemyTargetUtility.IsTargetAlive(target) || m_OwnerRef == null) return false;
 
             foreach (Collider2D col in m_OwnerRef.GetTriggerColliders())
             {
                 if (col == null || !col.enabled || !col.gameObject.activeInHierarchy) continue;
 
-                if (ResolveTankBrain(col) == tank)
+                if (EnemyTargetUtility.TryResolveTargetComponent(col, out Component resolved, out bool isAlive)
+                    && isAlive && resolved == target)
                 {
                     return true;
                 }
@@ -310,17 +284,17 @@ namespace IronWasteland.Enemies.Normal
             return false;
         }
 
-        private void ValidateSlowedTanks()
+        private void ValidateTargetsInside()
         {
-            if (m_SlowedTanks.Count == 0) return;
+            if (m_TargetsInside.Count == 0) return;
 
-            List<TankBrain> toRemove = null;
-            foreach (TankBrain tank in m_SlowedTanks)
+            List<Component> toRemove = null;
+            foreach (Component target in m_TargetsInside)
             {
-                if (tank == null || !tank.IsAlive || !IsTankStillInZone(tank))
+                if (target == null || !EnemyTargetUtility.IsTargetAlive(target) || !IsTargetStillInZone(target))
                 {
-                    toRemove ??= new List<TankBrain>();
-                    toRemove.Add(tank);
+                    toRemove ??= new List<Component>();
+                    toRemove.Add(target);
                 }
             }
 
@@ -328,36 +302,23 @@ namespace IronWasteland.Enemies.Normal
             {
                 for (int i = 0; i < toRemove.Count; i++)
                 {
-                    TankBrain t = toRemove[i];
-                    m_SlowedTanks.Remove(t);
-                    RemoveSlowDebuff(t);
+                    Component t = toRemove[i];
+                    m_TargetsInside.Remove(t);
+                    OnTargetExited?.Invoke(this, t);
                 }
             }
         }
 
-        private void ApplySlowDebuff(TankBrain tank)
+        private void ClearTrackedTargets()
         {
-            if (tank == null || !tank.IsAlive) return;
+            if (m_TargetsInside.Count == 0) return;
 
-            float slowAmount = tank.BaseStats.MoveSpeed * slowPercent;
-            tank.AddBonusStats(m_SlowKey, new TankStats { MoveSpeed = -slowAmount });
-        }
-
-        private void RemoveSlowDebuff(TankBrain tank)
-        {
-            if (tank != null)
+            var snapshot = new List<Component>(m_TargetsInside);
+            m_TargetsInside.Clear();
+            for (int i = 0; i < snapshot.Count; i++)
             {
-                tank.RemoveBonusStats(m_SlowKey);
+                OnTargetExited?.Invoke(this, snapshot[i]);
             }
-        }
-
-        private void ClearAllSlowDebuffs()
-        {
-            foreach (TankBrain tank in m_SlowedTanks)
-            {
-                RemoveSlowDebuff(tank);
-            }
-            m_SlowedTanks.Clear();
         }
 
         public void Despawn()
@@ -372,44 +333,12 @@ namespace IronWasteland.Enemies.Normal
                 m_AppearCoroutine = null;
             }
 
-            ClearAllSlowDebuffs();
+            ClearTrackedTargets();
             gameObject.SetActive(false);
 
             Action<SwampZone_QuaiVatDamLay> callback = m_OnDespawn;
             m_OnDespawn = null;
             callback?.Invoke(this);
-        }
-
-        private TankBrain ResolveTankBrain(Collider2D col)
-        {
-            if (col == null) return null;
-
-            ColliderOwnerRef targetRef = ColliderOwnerRef.FromCollider(col);
-            if (targetRef != null)
-            {
-                if (targetRef.TryGetOwner<TankBrain>(out TankBrain directBrain) && directBrain != null)
-                {
-                    return directBrain;
-                }
-
-                if (targetRef.Owner is TankBrain brain)
-                {
-                    return brain;
-                }
-
-                if (targetRef.Owner is Component comp)
-                {
-                    TankBrain compBrain = comp.GetComponent<TankBrain>() ?? comp.GetComponentInParent<TankBrain>();
-                    if (compBrain != null) return compBrain;
-                }
-                else if (targetRef.Owner is GameObject go)
-                {
-                    TankBrain goBrain = go.GetComponent<TankBrain>() ?? go.GetComponentInParent<TankBrain>();
-                    if (goBrain != null) return goBrain;
-                }
-            }
-
-            return col.GetComponentInParent<TankBrain>();
         }
 
         private void OnValidate()

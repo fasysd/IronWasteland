@@ -6,6 +6,7 @@ using IronWasteland.Enemies.ElementalReaper.Hitboxes;
 using IronWasteland.Enemies.ElementalReaper.VFX;
 using IronWasteland.Net;
 using IronWasteland.Tanks;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace IronWasteland.Enemies.ElementalReaper
@@ -283,10 +284,12 @@ namespace IronWasteland.Enemies.ElementalReaper
                 Vector2 dir = ((Vector2)m_TargetTank.transform.position - (Vector2)transform.position).normalized;
                 float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
                 GameObject go = Instantiate(thuyTrieuPrefab, transform.position, Quaternion.Euler(0f, 0f, angle));
+                NetVisualSpawn.PlayVfx(thuyTrieuPrefab, go, GetComponentInParent<NetworkObject>(true));
                 var hitbox = go.GetComponent<ThuyTrieuHitbox>();
                 if (hitbox != null)
                 {
                     hitbox.Initialize(this, Stats != null ? Stats.Attack : 250f);
+                    ElementalReaperSkillHelper.BindThuyTrieu(this, hitbox);
                 }
             }
         }
@@ -307,6 +310,7 @@ namespace IronWasteland.Enemies.ElementalReaper
             {
                 GameObject go = Instantiate(thuyLieuPrefab, transform);
                 go.transform.localPosition = Vector3.zero;
+                NetVisualSpawn.PlayVfx(thuyLieuPrefab, go, GetComponentInParent<NetworkObject>(true), attachToRoot: true);
                 var vfx = go.GetComponent<ThuyLieuVFX>();
                 if (vfx != null) vfx.Play();
             }
@@ -327,10 +331,12 @@ namespace IronWasteland.Enemies.ElementalReaper
                 float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
                 Quaternion rot = Quaternion.Euler(0f, 0f, angle);
                 GameObject go = Instantiate(docQuatPrefab, transform.position, rot);
+                NetVisualSpawn.PlayVfx(docQuatPrefab, go, GetComponentInParent<NetworkObject>(true));
                 var hitbox = go.GetComponent<DocQuatHitbox>();
                 if (hitbox != null)
                 {
                     hitbox.Initialize(this, Stats != null ? Stats.Attack : 250f);
+                    ElementalReaperSkillHelper.BindDocQuat(this, hitbox);
                 }
             }
         }
@@ -348,10 +354,12 @@ namespace IronWasteland.Enemies.ElementalReaper
             if (loanChuyenPrefab != null)
             {
                 GameObject go = Instantiate(loanChuyenPrefab, targetPos, Quaternion.identity);
+                NetVisualSpawn.PlayVfx(loanChuyenPrefab, go, GetComponentInParent<NetworkObject>(true));
                 var hitbox = go.GetComponent<LoanChuyenBurstHitbox>();
                 if (hitbox != null)
                 {
                     hitbox.Initialize(this, Stats != null ? Stats.Attack : 250f);
+                    ElementalReaperSkillHelper.BindLoanChuyen(this, hitbox);
                 }
             }
         }
@@ -369,10 +377,12 @@ namespace IronWasteland.Enemies.ElementalReaper
             {
                 float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
                 GameObject go = Instantiate(phunDungNhamPrefab, transform.position, Quaternion.Euler(0f, 0f, angle));
+                NetVisualSpawn.PlayVfx(phunDungNhamPrefab, go, GetComponentInParent<NetworkObject>(true));
                 var hitbox = go.GetComponent<PhunDungNhamHitbox>();
                 if (hitbox != null)
                 {
                     hitbox.Initialize(this, Stats != null ? Stats.Attack : 250f);
+                    ElementalReaperSkillHelper.BindPhunDungNham(this, hitbox);
                 }
             }
         }
@@ -389,10 +399,12 @@ namespace IronWasteland.Enemies.ElementalReaper
             if (fireTornadoPrefab != null)
             {
                 GameObject go = Instantiate(fireTornadoPrefab, targetPos, Quaternion.identity);
+                NetVisualSpawn.PlayVfx(fireTornadoPrefab, go, GetComponentInParent<NetworkObject>(true));
                 var zone = go.GetComponent<FireTornadoZone>();
                 if (zone != null)
                 {
                     zone.Initialize(this, Stats != null ? Stats.Attack : 250f);
+                    ElementalReaperSkillHelper.BindFireTornado(this, zone);
                 }
             }
         }

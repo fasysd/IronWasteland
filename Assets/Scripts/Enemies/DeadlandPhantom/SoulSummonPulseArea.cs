@@ -1,14 +1,13 @@
+using System;
 using System.Collections.Generic;
-using IronWasteland.Core;
-using IronWasteland.Tanks;
 using UnityEngine;
 
 namespace IronWasteland.Enemies.DeadlandPhantom
 {
     /// <summary>
     /// Vùng xung kích làm chậm của kỹ năng Triệu Hồi Linh Hồn:
-    /// - Quản lý CircleCollider2D Trigger để làm chậm mọi Tank trong phạm vi.
-    /// - Không sử dụng Physics2D.Overlap mà dùng Trigger Collider kết hợp ColliderOwnerRef.
+    /// - Quản lý CircleCollider2D Trigger + ColliderOwnerRef + EnemyTargetUtility để phát hiện mục tiêu.
+    /// - KHÔNG tự áp hiệu ứng làm chậm hay gây sát thương: chỉ bắn event OnTargetHit để Brain xử lý.
     /// </summary>
     [DisallowMultipleComponent]
     public class SoulSummonPulseArea : MonoBehaviour
@@ -26,7 +25,10 @@ namespace IronWasteland.Enemies.DeadlandPhantom
         [Tooltip("Thời gian tồn tại của vùng xung kích trước khi tự hủy (giây).")]
         [SerializeField, Min(0.05f)] private float lifetime = 0.5f;
 
-        private readonly HashSet<TankBrain> m_AffectedTanks = new HashSet<TankBrain>();
+        /// <summary>Kích hoạt khi phát hiện mục tiêu hợp lệ trong phạm vi sóng xung kích (mỗi mục tiêu tối đa 1 lần).</summary>
+        public event Action<SoulSummonPulseArea, Component> OnTargetHit;
+
+        private readonly HashSet<Component> m_DetectedTargets = new HashSet<Component>();
         private CircleCollider2D m_CircleCollider;
         private ColliderOwnerRef m_OwnerRef;
         private float m_Age;
@@ -34,7 +36,7 @@ namespace IronWasteland.Enemies.DeadlandPhantom
         public float PulseRadius => pulseRadius;
         public float SlowRatio => slowRatio;
         public float SlowDuration => slowDuration;
-        public IReadOnlyCollection<TankBrain> AffectedTanks => m_AffectedTanks;
+        public IReadOnlyCollection<Component> DetectedTargets => m_DetectedTargets;
 
         private void Awake()
         {
@@ -90,25 +92,27 @@ namespace IronWasteland.Enemies.DeadlandPhantom
         private void HandleTriggerEnter(Collider2D other)
         {
             if (other == null) return;
-            TankBrain tank = ResolveTank(other);
-            if (tank != null && tank.IsAlive)
+
+            if (EnemyTargetUtility.TryResolveTargetComponent(other, out Component target, out bool isAlive) && isAlive)
             {
-                ApplySlow(tank);
+                NotifyTargetHit(target);
             }
         }
 
-        public void ApplySlow(TankBrain tank)
+        public void NotifyTargetHit(Component target)
         {
-            if (tank == null || !tank.IsAlive) return;
-            if (!m_AffectedTanks.Add(tank)) return;
+            if (target == null || !EnemyTargetUtility.IsTargetAlive(target)) return;
+            if (!m_DetectedTargets.Add(target)) return;
 
-            TankSlowDebuff.Apply(tank, slowRatio, slowDuration);
+            OnTargetHit?.Invoke(this, target);
         }
 
         public void Initialize(EnemyBrain owner, float radius = -1f, float customSlowRatio = -1f, float customSlowDuration = -1f)
         {
             if (m_OwnerRef == null) m_OwnerRef = GetComponent<ColliderOwnerRef>();
             if (m_OwnerRef != null && owner != null) m_OwnerRef.SetOwner(owner);
+
+            m_DetectedTargets.Clear();
 
             if (radius > 0f)
             {
@@ -119,19 +123,6 @@ namespace IronWasteland.Enemies.DeadlandPhantom
 
             if (customSlowRatio >= 0f) slowRatio = customSlowRatio;
             if (customSlowDuration > 0f) slowDuration = customSlowDuration;
-        }
-
-        private static TankBrain ResolveTank(Collider2D col)
-        {
-            if (col == null) return null;
-            if (col.TryGetComponent<ColliderOwnerRef>(out var ownerRef) && ownerRef != null)
-            {
-                if (ownerRef.TryGetOwner<TankBrain>(out var directBrain) && directBrain != null)
-                    return directBrain;
-                if (ownerRef.Owner is TankBrain brain)
-                    return brain;
-            }
-            return col.GetComponentInParent<TankBrain>();
         }
 
         private void OnValidate()

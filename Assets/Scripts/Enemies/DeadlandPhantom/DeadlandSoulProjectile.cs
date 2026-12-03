@@ -1,13 +1,12 @@
-using IronWasteland.Core;
-using IronWasteland.Tanks;
+using System;
 using UnityEngine;
 
 namespace IronWasteland.Enemies.DeadlandPhantom
 {
     /// <summary>
-    /// VFX 3: Đạn Linh Hồn Ma Hỏa (DeadlandSoul Projectile).
-    /// Quả cầu ma hỏa tím xanh tự tìm mục tiêu, có trail hạt phát sáng kéo dài phía sau
-    /// và hiệu ứng nổ linh hồn khi va chạm hoặc hết thời gian sống.
+    /// Đạn Linh Hồn Ma Hỏa (DeadlandSoul Projectile).
+    /// - Quản lý quỹ đạo bay homing và phát hiện va chạm mục tiêu qua EnemyTargetUtility.
+    /// - KHÔNG tự gây sát thương: chỉ bắn event OnTargetHit để Brain (hoặc chủ sở hữu) xử lý sát thương.
     /// </summary>
     [DisallowMultipleComponent]
     public class DeadlandSoulProjectile : MonoBehaviour
@@ -30,6 +29,9 @@ namespace IronWasteland.Enemies.DeadlandPhantom
         [SerializeField] private ParticleSystem flameAuraParticles;
         [SerializeField] private TrailRenderer soulTrail;
         [SerializeField] private GameObject impactExplosionPrefab;
+
+        /// <summary>Kích hoạt khi đạn chạm trúng mục tiêu hợp lệ (trước khi Detonate).</summary>
+        public event Action<DeadlandSoulProjectile, Component> OnTargetHit;
 
         private Transform m_Target;
         private Vector2 m_FlyDirection = Vector2.right;
@@ -75,10 +77,9 @@ namespace IronWasteland.Enemies.DeadlandPhantom
 
             m_Age += dt;
 
-            // Homing logic towards target
             if (m_Target != null)
             {
-                Vector2 toTarget = ((Vector2)m_Target.position - (Vector2)transform.position);
+                Vector2 toTarget = (Vector2)m_Target.position - (Vector2)transform.position;
                 if (toTarget.sqrMagnitude > 0.01f)
                 {
                     Vector2 desiredDir = toTarget.normalized;
@@ -87,18 +88,18 @@ namespace IronWasteland.Enemies.DeadlandPhantom
 
                 if (toTarget.magnitude <= hitRadius)
                 {
-                    TankBrain tank = m_Target.GetComponent<TankBrain>() ?? m_Target.GetComponentInParent<TankBrain>();
-                    if (tank != null) DamageTank(tank);
+                    if (EnemyTargetUtility.TryResolveTargetComponent(m_Target, out Component resolved, out bool isAlive) && isAlive)
+                    {
+                        OnTargetHit?.Invoke(this, resolved);
+                    }
                     Detonate();
                     return;
                 }
             }
 
-            // Move
             transform.position += (Vector3)(m_FlyDirection * (flySpeed * dt));
             transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(m_FlyDirection.y, m_FlyDirection.x) * Mathf.Rad2Deg);
 
-            // Core pulsation
             if (soulCoreSprite != null)
             {
                 float pulse = 1f + 0.15f * Mathf.Sin(m_Age * 12f);
@@ -115,52 +116,19 @@ namespace IronWasteland.Enemies.DeadlandPhantom
         {
             if (m_Detonated || other == null) return;
 
-            // Bỏ qua chính boss và quái khác
             if (other.GetComponentInParent<EnemyBrain>() != null) return;
 
-            TankBrain tank = ResolveTankBrain(other);
-            if (tank != null)
+            if (EnemyTargetUtility.TryResolveTargetComponent(other, out Component target, out bool isAlive) && isAlive)
             {
-                DamageTank(tank);
+                OnTargetHit?.Invoke(this, target);
                 Detonate();
                 return;
             }
 
-            // Nếu va chạm chướng ngại vật / địa hình (không phải trigger)
             if (!other.isTrigger)
             {
                 Detonate();
             }
-        }
-
-        private void DamageTank(TankBrain tank)
-        {
-            if (tank == null || !tank.IsAlive || m_Damage <= 0f) return;
-            DamageInfo info = new DamageInfo(m_Owner, tank, m_Damage, 0f, tank.transform.position, sourceType: DamageSourceType.EnemyAttack);
-            tank.TakeDamage(info);
-        }
-
-        public static TankBrain ResolveTankBrain(Collider2D col)
-        {
-            if (col == null) return null;
-            if (col.TryGetComponent<ColliderOwnerRef>(out var targetRef) && targetRef != null)
-            {
-                if (targetRef.TryGetOwner<TankBrain>(out var directBrain) && directBrain != null)
-                    return directBrain;
-                if (targetRef.Owner is TankBrain brain)
-                    return brain;
-                if (targetRef.Owner is Component comp)
-                {
-                    var compBrain = comp.GetComponent<TankBrain>() ?? comp.GetComponentInParent<TankBrain>();
-                    if (compBrain != null) return compBrain;
-                }
-                if (targetRef.Owner is GameObject go)
-                {
-                    var goBrain = go.GetComponent<TankBrain>() ?? go.GetComponentInParent<TankBrain>();
-                    if (goBrain != null) return goBrain;
-                }
-            }
-            return col.GetComponentInParent<TankBrain>();
         }
 
         public void Detonate()
@@ -173,7 +141,6 @@ namespace IronWasteland.Enemies.DeadlandPhantom
                 Instantiate(impactExplosionPrefab, transform.position, Quaternion.identity);
             }
 
-            // Detach trail và ngừng emit để vệt sáng tiêu biến tự nhiên, không rách hình
             if (soulTrail != null)
             {
                 soulTrail.transform.SetParent(null);

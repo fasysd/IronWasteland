@@ -1,15 +1,13 @@
 using System;
 using System.Collections;
-using IronWasteland.Core;
-using IronWasteland.Tanks;
 using UnityEngine;
 
 namespace IronWasteland.Enemies.DeadlandPhantom
 {
     /// <summary>
     /// VFX 2: Sóng Xung Kích Triệu Hồi (SoulSummon Pulse).
-    /// Vòng xung kích ma pháp tím lan rộng bán kính 10m dưới chân Boss,
-    /// tạo hiệu ứng sương mù u linh bao phủ mặt đất và tàn hồn bay lơ lửng.
+    /// Thuần túy hiển thị hiệu ứng sóng xung kích và sương mù u linh;
+    /// KHÔNG tự áp dụng debuff hay sát thương (logic phát hiện nằm ở SoulSummonPulseArea + Brain).
     /// </summary>
     [DisallowMultipleComponent]
     public class SoulSummonPulseVFX : MonoBehaviour, IronWasteland.Net.INetVisualGhostDriver
@@ -29,16 +27,6 @@ namespace IronWasteland.Enemies.DeadlandPhantom
 
         [Tooltip("Tự động hủy GameObject sau khi hiệu ứng sương mù tàn.")]
         [SerializeField] private bool autoDestroy = true;
-
-        [Header("Combat Debuff Settings")]
-        [Tooltip("Tự động làm chậm Tank khi chạm vòng sóng xung kích.")]
-        [SerializeField] private bool applySlowDebuff = true;
-
-        [Tooltip("Tỷ lệ làm chậm Tank (0.2 = 20%).")]
-        [SerializeField, Range(0f, 1f)] private float slowRatio = 0.2f;
-
-        [Tooltip("Thời gian làm chậm Tank (giây). GDD: 5s.")]
-        [SerializeField, Min(0.1f)] private float slowDuration = 5f;
 
         [Header("Components")]
         [SerializeField] private SpriteRenderer pulseRingSprite;
@@ -143,36 +131,6 @@ namespace IronWasteland.Enemies.DeadlandPhantom
                 yield return new WaitForSeconds(1.5f);
                 Destroy(gameObject);
             }
-        }
-
-        private void OnTriggerEnter2D(Collider2D other)
-        {
-            if (!applySlowDebuff || other == null) return;
-            if (other.GetComponentInParent<EnemyBrain>() != null) return;
-
-            TankBrain tank = ResolveTank(other);
-            if (tank != null && tank.IsAlive)
-            {
-                TankSlowDebuff.Apply(tank, slowRatio, slowDuration);
-            }
-        }
-
-        private static TankBrain ResolveTank(Collider2D col)
-        {
-            if (col == null) return null;
-            if (col.TryGetComponent<ColliderOwnerRef>(out var targetRef) && targetRef != null)
-            {
-                if (targetRef.TryGetOwner<TankBrain>(out var directBrain) && directBrain != null)
-                    return directBrain;
-                if (targetRef.Owner is TankBrain b)
-                    return b;
-                if (targetRef.Owner is Component comp)
-                {
-                    var compBrain = comp.GetComponent<TankBrain>() ?? comp.GetComponentInParent<TankBrain>();
-                    if (compBrain != null) return compBrain;
-                }
-            }
-            return col.GetComponent<TankBrain>() ?? col.GetComponentInParent<TankBrain>();
         }
     }
 }

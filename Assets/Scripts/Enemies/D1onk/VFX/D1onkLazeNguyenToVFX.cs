@@ -1,14 +1,13 @@
 using System;
-using IronWasteland.Core;
-using IronWasteland.Tanks;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace IronWasteland.Enemies.D1onk.VFX
 {
     /// <summary>
-    /// VFX Kỹ năng Laze Nguyên Tố (LazeNguyenTo):
-    /// Tia laser năng lượng cao tần tập trung phóng thẳng từ lõi năng lượng của D1onk,
-    /// có lõi sáng chói, hào quang nguyên tố bao quanh và bụi tia lửa nổ tại điểm chạm.
+    /// Kỹ năng Laze Nguyên Tố (LazeNguyenTo):
+    /// - Điều khiển tia laser quét/chiếu và phát hiện mục tiêu trên đường tia mỗi chu kỳ tickInterval (0.5s) qua EnemyTargetUtility.
+    /// - KHÔNG tự gây sát thương: chỉ bắn event OnBeamTickTargetsDetected về Brain/Heart.
     /// </summary>
     [DisallowMultipleComponent]
     public class D1onkLazeNguyenToVFX : MonoBehaviour
@@ -23,26 +22,36 @@ namespace IronWasteland.Enemies.D1onk.VFX
         [Tooltip("Tốc độ quét xoay góc (độ/giây, 0 = cố định).")]
         [SerializeField] private float sweepAngleSpeed = 0f;
 
+        [Tooltip("Chu kỳ phát hiện mục tiêu để Brain gây sát thương (giây). Chuẩn GDD: 0.5s.")]
+        [SerializeField, Min(0.1f)] private float tickInterval = 0.5f;
+
         [Header("Components")]
         [SerializeField] private LineRenderer laserCoreLine;
         [SerializeField] private SpriteRenderer laserBeamSprite;
         [SerializeField] private ParticleSystem muzzleChargeParticles;
         [SerializeField] private ParticleSystem impactSparksParticles;
 
+        /// <summary>Kích hoạt mỗi tickInterval giây với các mục tiêu đang trúng tia laser.</summary>
+        public event Action<D1onkLazeNguyenToVFX, HashSet<Component>> OnBeamTickTargetsDetected;
+
         private Vector2 m_Direction = Vector2.right;
         private float m_Duration = 2.5f;
         private float m_Timer = 0f;
+        private float m_TickTimer = 0f;
         private bool m_IsActive = false;
         private float m_DamagePerSecond = 50f;
         private EnemyBrain m_Owner = null;
         private Action m_OnComplete = null;
         private float m_CurrentBeamLength = 25f;
+        private readonly HashSet<Component> m_TickTargets = new HashSet<Component>();
 
         public bool IsActive => m_IsActive;
         public Vector2 Direction => m_Direction;
         public float MaxBeamLength => maxBeamLength;
         public float CurrentBeamLength => m_CurrentBeamLength;
         public float BeamWidth => beamWidth;
+        public float TickInterval => tickInterval;
+        public float DamagePerSecond => m_DamagePerSecond;
 
         public void Initialize(Vector2 direction, float duration = 2.5f, float damagePerSecond = 50f, EnemyBrain owner = null, Action onComplete = null)
         {
@@ -52,6 +61,7 @@ namespace IronWasteland.Enemies.D1onk.VFX
             m_Owner = owner;
             m_OnComplete = onComplete;
             m_Timer = 0f;
+            m_TickTimer = 0f;
             m_IsActive = true;
 
             UpdateLaserTransform();
@@ -65,16 +75,13 @@ namespace IronWasteland.Enemies.D1onk.VFX
             ManualTick(Time.deltaTime);
         }
 
-        /// <summary>
-        /// Cập nhật tia laser theo thời gian. Hỗ trợ unit test.
-        /// </summary>
         public void ManualTick(float dt)
         {
             if (!m_IsActive) return;
 
             m_Timer += dt;
+            m_TickTimer += dt;
 
-            // Xoay quét nếu có góc sweep
             if (Mathf.Abs(sweepAngleSpeed) > 0.01f)
             {
                 float angle = Mathf.Atan2(m_Direction.y, m_Direction.x) * Mathf.Rad2Deg;
@@ -84,8 +91,11 @@ namespace IronWasteland.Enemies.D1onk.VFX
 
             UpdateLaserTransform();
 
-            // Gây sát thương theo chu kỳ
-            DealDamageTick(dt);
+            while (m_TickTimer >= tickInterval)
+            {
+                m_TickTimer -= tickInterval;
+                EmitTargetsOnBeam();
+            }
 
             if (m_Timer >= m_Duration)
             {
@@ -98,7 +108,6 @@ namespace IronWasteland.Enemies.D1onk.VFX
             float angle = Mathf.Atan2(m_Direction.y, m_Direction.x) * Mathf.Rad2Deg;
             transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
-            // Bắn raycast để xác định điểm va chạm, bỏ qua bản thân EnemyModel nếu xuất phát từ trong thân
             m_CurrentBeamLength = maxBeamLength;
             RaycastHit2D[] hits = Physics2D.RaycastAll(transform.position, m_Direction, maxBeamLength);
             foreach (var h in hits)
@@ -110,7 +119,6 @@ namespace IronWasteland.Enemies.D1onk.VFX
                 }
             }
 
-            // Cập nhật LineRenderer nếu có
             if (laserCoreLine != null)
             {
                 laserCoreLine.enabled = true;
@@ -121,7 +129,6 @@ namespace IronWasteland.Enemies.D1onk.VFX
                 laserCoreLine.endWidth = beamWidth * 0.9f;
             }
 
-            // Cập nhật SpriteRenderer nếu dùng dạng kéo dãn Sprite
             if (laserBeamSprite != null)
             {
                 laserBeamSprite.enabled = true;
@@ -129,28 +136,30 @@ namespace IronWasteland.Enemies.D1onk.VFX
                 laserBeamSprite.transform.localPosition = new Vector3(m_CurrentBeamLength * 0.5f, 0f, 0f);
             }
 
-            // Đặt điểm nổ tia lửa tại đầu cuối laser
             if (impactSparksParticles != null)
             {
                 impactSparksParticles.transform.position = transform.position + (Vector3)(m_Direction * m_CurrentBeamLength);
             }
         }
 
-        private void DealDamageTick(float dt)
+        private void EmitTargetsOnBeam()
         {
-            if (m_DamagePerSecond <= 0f) return;
+            m_TickTargets.Clear();
 
             RaycastHit2D[] hits = Physics2D.CircleCastAll(transform.position, beamWidth * 0.5f, m_Direction, m_CurrentBeamLength);
             foreach (var h in hits)
             {
                 if (h.collider == null || h.collider.GetComponentInParent<EnemyBrain>() != null) continue;
 
-                TankBrain tank = D1onkMissileProjectile.ResolveTankBrain(h.collider);
-                if (tank != null && tank.IsAlive)
+                if (EnemyTargetUtility.TryResolveTargetComponent(h.collider, out Component target, out bool isAlive) && isAlive)
                 {
-                    DamageInfo info = new DamageInfo(m_Owner, tank, m_DamagePerSecond * dt, 0f, h.point, sourceType: DamageSourceType.EnemyAttack);
-                    tank.TakeDamage(info);
+                    m_TickTargets.Add(target);
                 }
+            }
+
+            if (m_TickTargets.Count > 0)
+            {
+                OnBeamTickTargetsDetected?.Invoke(this, m_TickTargets);
             }
         }
 

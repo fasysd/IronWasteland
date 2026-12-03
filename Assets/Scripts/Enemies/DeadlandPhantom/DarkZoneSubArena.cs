@@ -42,6 +42,8 @@ namespace IronWasteland.Enemies.DeadlandPhantom
         private bool m_IsTankTrapped;
         private bool m_IsCleanedUp;
 
+        public event Action<DarkZoneSubArena> OnTrappedTankDied;
+
         public Vector2 ArenaCenter => arenaCenter;
         public float ArenaRadius => arenaRadius;
         public Vector2 TankSpawnOffset => tankSpawnOffset;
@@ -134,22 +136,7 @@ namespace IronWasteland.Enemies.DeadlandPhantom
         {
             if (!m_IsTankTrapped) return;
 
-            // Nếu Tank bị nhốt chết trong buồng tối -> Buộc thất bại Bùng nổ (chuyển sang PenaltyPhase)
-            if (m_Boss != null && m_Boss.IsBurstActive)
-            {
-                m_Boss.ForceBurstFailure();
-            }
-        }
-
-        /// <summary>
-        /// Hồi máu cứu trợ cho Tank bị nhốt (tính theo % Max HP của Tank).
-        /// </summary>
-        public void HealTrappedTank(float percentMaxHp)
-        {
-            if (m_TrappedTank == null || !m_TrappedTank.IsAlive || percentMaxHp <= 0f) return;
-
-            float healAmount = m_TrappedTank.Stats.MaxHealth * percentMaxHp;
-            m_TrappedTank.Heal(healAmount);
+            OnTrappedTankDied?.Invoke(this);
         }
 
         /// <summary>

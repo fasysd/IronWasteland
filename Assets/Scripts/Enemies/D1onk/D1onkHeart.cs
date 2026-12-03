@@ -2,8 +2,10 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using IronWasteland.Core;
+using IronWasteland.Enemies.D1onk.VFX;
+using IronWasteland.Net;
 using IronWasteland.Tanks;
-using IronWasteland.Utilities;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace IronWasteland.Enemies.D1onk
@@ -56,7 +58,7 @@ namespace IronWasteland.Enemies.D1onk
         private float m_VienBinhTimer;
         private float m_GlobalSkillTimer;
 
-        private Coroutine m_LaserCoroutine;
+        private D1onkLazeNguyenToVFX m_ActiveLaserVfx;
 
         public bool InvincibleShieldActive => invincibleShieldActive;
         public D1onkBrain Boss => m_Boss;
@@ -229,7 +231,7 @@ namespace IronWasteland.Enemies.D1onk
         }
 
         /// <summary>
-        /// Bị động: Tạo đạn truy đuổi gây 20% ATK/viên lên các Tank bị giam bên trong buồng lái.
+        /// Bị động: Tạo đạn truy đuổi qua D1onkMissileProjectile + event OnTargetHit.
         /// </summary>
         public void FirePassiveMissiles(int count)
         {
@@ -239,23 +241,47 @@ namespace IronWasteland.Enemies.D1onk
             if (aliveTanks.Count == 0) return;
 
             float missileDmg = (Stats != null ? Stats.Attack : 500f) * 0.20f;
+            GameObject missilePrefab = m_Boss != null && m_Boss.VFXController != null
+                ? m_Boss.VFXController.MissileProjectilePrefab
+                : null;
 
             for (int i = 0; i < count; i++)
             {
                 TankBrain target = aliveTanks[i % aliveTanks.Count];
-                if (target != null && target.IsAlive)
+                if (target == null || !target.IsAlive) continue;
+
+                Vector2 dir = ((Vector2)target.transform.position - (Vector2)transform.position).normalized;
+                if (dir.sqrMagnitude < 0.001f) dir = Vector2.right;
+
+                D1onkMissileProjectile missile;
+                if (missilePrefab != null)
                 {
-                    DamageInfo info = new DamageInfo(this, target, missileDmg, 0f, target.transform.position, sourceType: DamageSourceType.EnemyAttack);
-                    target.TakeDamage(info);
+                    GameObject go = Instantiate(missilePrefab, transform.position, Quaternion.identity);
+                    NetworkObject targetNet = target.GetComponentInParent<NetworkObject>();
+                    NetVisualSpawn.PlayVfx(
+                        missilePrefab,
+                        go,
+                        GetComponentInParent<NetworkObject>(true),
+                        attachToRoot: false,
+                        velocity: dir * 12f,
+                        homingTargetId: targetNet != null ? targetNet.NetworkObjectId : 0UL,
+                        turnSpeed: 60f);
+                    missile = go.GetComponent<D1onkMissileProjectile>() ?? go.AddComponent<D1onkMissileProjectile>();
                 }
+                else
+                {
+                    var go = new GameObject("D1onkHeartMissile_Runtime");
+                    go.transform.position = transform.position;
+                    missile = go.AddComponent<D1onkMissileProjectile>();
+                }
+
+                missile.Initialize(dir, target.transform, 12f, missileDmg, this);
+                D1onkSkillHelper.BindMissile(this, missile, missileDmg);
             }
         }
 
         /// <summary>
-        /// Kỹ năng 1: Trừng Phạt (TrungPhat):
-        /// - Tank gần nhất: 150% ATK + giảm 20% DEF trong 5s.
-        /// - Tank xa nhất (nếu có 2 Tank): giảm 30% ATK, 10% SPD trong 5s.
-        /// - Kích hoạt bị động: Tạo 5 đạn truy đuổi.
+        /// Kỹ năng 1: Trừng Phạt (TrungPhat) qua D1onkTrungPhatVFX + event OnImpactTargetsDetected.
         /// </summary>
         public void CastTrungPhat()
         {
@@ -264,14 +290,29 @@ namespace IronWasteland.Enemies.D1onk
 
             var (nearest, furthest) = FindNearestAndFurthestTrappedTanks();
             float atk = Stats != null ? Stats.Attack : 500f;
+            float impactDamage = atk * 1.50f;
 
             if (nearest != null)
             {
-                DamageInfo dmg = new DamageInfo(this, nearest, atk * 1.50f, 0f, nearest.transform.position, sourceType: DamageSourceType.EnemyAttack);
-                nearest.TakeDamage(dmg);
+                GameObject prefab = m_Boss != null && m_Boss.VFXController != null
+                    ? m_Boss.VFXController.TrungPhatLightningPrefab
+                    : null;
 
-                nearest.AddBonusStats("D1onkHeart_TrungPhat_Def", null, new TankStats { Defense = -0.20f });
-                StartCoroutine(RemoveBonusAfterDelay(nearest, "D1onkHeart_TrungPhat_Def", 5.0f));
+                D1onkTrungPhatVFX vfx;
+                if (prefab != null)
+                {
+                    GameObject go = Instantiate(prefab, nearest.transform.position, Quaternion.identity);
+                    NetVisualSpawn.PlayVfx(prefab, go, GetComponentInParent<NetworkObject>(true));
+                    vfx = go.GetComponent<D1onkTrungPhatVFX>() ?? go.AddComponent<D1onkTrungPhatVFX>();
+                }
+                else
+                {
+                    var go = new GameObject("D1onkHeartTrungPhat_Runtime");
+                    vfx = go.AddComponent<D1onkTrungPhatVFX>();
+                }
+
+                vfx.Initialize(nearest.transform.position, impactDamage, this);
+                D1onkSkillHelper.BindTrungPhat(this, vfx, impactDamage, "D1onkHeart_TrungPhat_Def", 5.0f);
             }
 
             if (furthest != null && furthest != nearest)
@@ -284,9 +325,7 @@ namespace IronWasteland.Enemies.D1onk
         }
 
         /// <summary>
-        /// Kỹ năng 2: Laze Nguyên Tố (LazeNguyenTo):
-        /// - Thiêu đốt mục tiêu xa nhất 5s (40% ATK mỗi 0.5s = 10 ticks).
-        /// - Kích hoạt bị động: Tạo 5 đạn truy đuổi.
+        /// Kỹ năng 2: Laze Nguyên Tố (LazeNguyenTo) qua D1onkLazeNguyenToVFX + event OnBeamTickTargetsDetected.
         /// </summary>
         public void CastLazeNguyenTo()
         {
@@ -303,37 +342,42 @@ namespace IronWasteland.Enemies.D1onk
 
             if (target != null)
             {
-                if (m_LaserCoroutine != null) StopCoroutine(m_LaserCoroutine);
-                m_LaserCoroutine = StartCoroutine(LaserDamageTicks(target, 5.0f, 0.5f));
+                if (m_ActiveLaserVfx != null)
+                {
+                    m_ActiveLaserVfx.StopLaser();
+                    m_ActiveLaserVfx = null;
+                }
+
+                Vector3 dir = (target.transform.position - transform.position).normalized;
+                float dps = (Stats != null ? Stats.Attack : 500f) * 0.80f;
+                GameObject prefab = m_Boss != null && m_Boss.VFXController != null
+                    ? m_Boss.VFXController.LazeNguyenToPrefab
+                    : null;
+
+                D1onkLazeNguyenToVFX vfx;
+                if (prefab != null)
+                {
+                    GameObject go = Instantiate(prefab, transform.position, Quaternion.identity);
+                    NetVisualSpawn.PlayVfx(prefab, go, GetComponentInParent<NetworkObject>(true));
+                    vfx = go.GetComponent<D1onkLazeNguyenToVFX>() ?? go.AddComponent<D1onkLazeNguyenToVFX>();
+                }
+                else
+                {
+                    var go = new GameObject("D1onkHeartLaze_Runtime");
+                    go.transform.position = transform.position;
+                    vfx = go.AddComponent<D1onkLazeNguyenToVFX>();
+                }
+
+                vfx.Initialize(dir, 5.0f, dps, this);
+                m_ActiveLaserVfx = vfx;
+                D1onkSkillHelper.BindLazeNguyenTo(this, vfx);
             }
 
             FirePassiveMissiles(5);
         }
 
-        private IEnumerator LaserDamageTicks(TankBrain target, float duration, float interval)
-        {
-            float elapsed = 0f;
-            float atk = Stats != null ? Stats.Attack : 500f;
-            float tickDmg = atk * 0.40f;
-
-            while (elapsed < duration)
-            {
-                yield return new WaitForSeconds(interval);
-                elapsed += interval;
-
-                if (target != null && target.IsAlive)
-                {
-                    DamageInfo info = new DamageInfo(this, target, tickDmg, 0f, target.transform.position, sourceType: DamageSourceType.EnemyAttack);
-                    target.TakeDamage(info);
-                }
-            }
-            m_LaserCoroutine = null;
-        }
-
         /// <summary>
-        /// Kỹ năng 3: Tỏa Nhiệt Diện Rộng (ToaNhietDienRong):
-        /// - Nổ sóng nhiệt toàn buồng lái gây 100% ATK (Tank gần x2 sát thương, các Tank sau giảm dần).
-        /// - Kích hoạt bị động: Tạo 5 đạn truy đuổi.
+        /// Kỹ năng 3: Tỏa Nhiệt Diện Rộng (ToaNhietDienRong) qua D1onkToaNhietDienRongVFX + event OnPulseTargetsDetected.
         /// </summary>
         public void CastToaNhietDienRong()
         {
@@ -341,19 +385,26 @@ namespace IronWasteland.Enemies.D1onk
             m_GlobalSkillTimer = globalSkillInterval;
 
             float atk = Stats != null ? Stats.Attack : 500f;
-            var sortedTanks = GetSortedTrappedTanksByDistance();
-            float[] multipliers = { 2.0f, 1.7f, 1.3f, 1.0f };
+            GameObject prefab = m_Boss != null && m_Boss.VFXController != null
+                ? m_Boss.VFXController.ToaNhietDienRongPrefab
+                : null;
 
-            for (int i = 0; i < sortedTanks.Count; i++)
+            D1onkToaNhietDienRongVFX vfx;
+            if (prefab != null)
             {
-                TankBrain t = sortedTanks[i];
-                if (t != null && t.IsAlive)
-                {
-                    float mult = i < multipliers.Length ? multipliers[i] : 1.0f;
-                    DamageInfo info = new DamageInfo(this, t, atk * mult, 0f, t.transform.position, sourceType: DamageSourceType.EnemyAttack);
-                    t.TakeDamage(info);
-                }
+                GameObject go = Instantiate(prefab, transform.position, Quaternion.identity);
+                NetVisualSpawn.PlayVfx(prefab, go, GetComponentInParent<NetworkObject>(true));
+                vfx = go.GetComponent<D1onkToaNhietDienRongVFX>() ?? go.AddComponent<D1onkToaNhietDienRongVFX>();
             }
+            else
+            {
+                var go = new GameObject("D1onkHeartToaNhiet_Runtime");
+                go.transform.position = transform.position;
+                vfx = go.AddComponent<D1onkToaNhietDienRongVFX>();
+            }
+
+            vfx.Initialize(atk, this);
+            D1onkSkillHelper.BindToaNhietDienRong(this, vfx, atk);
 
             FirePassiveMissiles(5);
         }
@@ -415,15 +466,6 @@ namespace IronWasteland.Enemies.D1onk
             return (nearest, furthest);
         }
 
-        private List<TankBrain> GetSortedTrappedTanksByDistance()
-        {
-            var tanks = GetAliveTrappedTanks();
-            tanks.Sort((a, b) =>
-                Vector2.Distance(transform.position, a.transform.position).CompareTo(
-                Vector2.Distance(transform.position, b.transform.position)));
-            return tanks;
-        }
-
         private IEnumerator RemoveBonusAfterDelay(TankBrain tank, string key, float delay)
         {
             yield return new WaitForSeconds(delay);
@@ -437,10 +479,10 @@ namespace IronWasteland.Enemies.D1onk
 
         protected override void OnDeath()
         {
-            if (m_LaserCoroutine != null)
+            if (m_ActiveLaserVfx != null)
             {
-                StopCoroutine(m_LaserCoroutine);
-                m_LaserCoroutine = null;
+                m_ActiveLaserVfx.StopLaser();
+                m_ActiveLaserVfx = null;
             }
 
             OnHeartDestroyed?.Invoke(this);

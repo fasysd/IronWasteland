@@ -1,15 +1,13 @@
-using System.Collections;
+using System;
 using System.Collections.Generic;
-using IronWasteland.Core;
-using IronWasteland.Tanks;
 using UnityEngine;
 
 namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
 {
     /// <summary>
     /// Hitbox càn quét khi Boss lướt Hỏa Tốc (HoaTocDashHitbox):
-    /// - Gây 100% ATK (250 sát thương).
-    /// - Đẩy dạt sang 2 bên 2m theo vector vuông góc của hướng lướt.
+    /// - Phát hiện mục tiêu qua EnemyTargetUtility và bắn event OnTargetHit(hitbox, target, sideDir).
+    /// - KHÔNG tự gây sát thương hay đẩy dạt.
     /// </summary>
     [DisallowMultipleComponent]
     public class HoaTocDashHitbox : MonoBehaviour
@@ -24,123 +22,54 @@ namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
         [Tooltip("Thời gian hất dạt (giây).")]
         [SerializeField, Min(0.05f)] private float pushDuration = 0.2f;
 
-        private readonly HashSet<TankBrain> m_DamagedTanks = new HashSet<TankBrain>();
+        public event Action<HoaTocDashHitbox, Component, Vector2> OnTargetHit;
+
+        private readonly HashSet<Component> m_DetectedTargets = new HashSet<Component>();
         private EnemyBrain m_Owner;
         private float m_BossAttack;
         private Vector2 m_DashDirection;
         private bool m_Active;
 
         public float PushDistance => pushDistance;
+        public float PushDuration => pushDuration;
         public float DamageRatio => damageRatio;
-        public IReadOnlyCollection<TankBrain> DamagedTanks => m_DamagedTanks;
+        public IReadOnlyCollection<Component> DetectedTargets => m_DetectedTargets;
 
         public void Activate(EnemyBrain owner, float bossAttack, Vector2 dashDir)
         {
             m_Owner = owner;
             m_BossAttack = bossAttack;
-            m_DashDirection = dashDir.normalized;
-            m_DamagedTanks.Clear();
+            m_DashDirection = dashDir.sqrMagnitude > 0.0001f ? dashDir.normalized : Vector2.right;
+            m_DetectedTargets.Clear();
             m_Active = true;
         }
 
         public void Deactivate()
         {
             m_Active = false;
-            m_DamagedTanks.Clear();
+            m_DetectedTargets.Clear();
         }
 
         private void OnTriggerEnter2D(Collider2D other)
         {
-            if (!m_Active) return;
-            TankBrain tank = ResolveTank(other);
-            if (tank != null && tank.IsAlive)
+            if (!m_Active || other == null) return;
+
+            if (EnemyTargetUtility.TryResolveTargetComponent(other, out Component target, out bool isAlive) && isAlive)
             {
-                ApplyDashHit(tank);
+                NotifyDashHit(target);
             }
         }
 
-        private void ApplyDashHit(TankBrain tank)
+        private void NotifyDashHit(Component target)
         {
-            if (tank == null || !tank.IsAlive) return;
-            if (!m_DamagedTanks.Add(tank)) return;
+            if (target == null || !EnemyTargetUtility.IsTargetAlive(target)) return;
+            if (!m_DetectedTargets.Add(target)) return;
 
-            float attackValue = m_BossAttack > 0f ? m_BossAttack : 250f;
-            float finalDamage = attackValue * damageRatio;
-
-            DamageInfo info = new DamageInfo(
-                m_Owner,
-                tank,
-                finalDamage,
-                0f,
-                tank.transform.position,
-                sourceType: DamageSourceType.EnemyAttack);
-
-            tank.TakeDamage(info);
-
-            // Xác định hướng đẩy dạt sang bên trái hoặc bên phải của đường lướt
             Vector2 perp = new Vector2(-m_DashDirection.y, m_DashDirection.x);
-            Vector2 toTank = (Vector2)tank.transform.position - (Vector2)transform.position;
-            // Chọn hướng vuông góc cùng phía với vị trí của Tank
+            Vector2 toTank = (Vector2)target.transform.position - (Vector2)transform.position;
             Vector2 sideDir = Vector2.Dot(toTank, perp) >= 0f ? perp : -perp;
 
-            tank.ApplyCrowdControl(CrowdControlType.Knockback, pushDuration, pushDistance);
-            if (tank.gameObject.activeInHierarchy)
-            {
-                tank.StartCoroutine(SmoothSidePushRoutine(tank, sideDir, pushDistance, pushDuration));
-            }
-        }
-
-        private IEnumerator SmoothSidePushRoutine(TankBrain tank, Vector2 direction, float distance, float duration)
-        {
-            if (tank == null) yield break;
-            Vector2 startPos = tank.transform.position;
-            Vector2 targetPos = startPos + direction * distance;
-            float elapsed = 0f;
-            var rb = tank.GetComponent<Rigidbody2D>();
-
-            while (elapsed < duration)
-            {
-                if (tank == null || !tank.IsAlive) yield break;
-                elapsed += Time.deltaTime;
-                float t = Mathf.Clamp01(elapsed / duration);
-                float ease = 1f - Mathf.Pow(1f - t, 3f);
-                Vector2 currentPos = Vector2.Lerp(startPos, targetPos, ease);
-                if (rb != null)
-                {
-                    rb.linearVelocity = Vector2.zero;
-                    rb.position = currentPos;
-                }
-                tank.transform.position = currentPos;
-                yield return null;
-            }
-
-            if (tank != null)
-            {
-                IronWasteland.Net.NetTeleport.Move(tank, targetPos);
-            }
-        }
-
-        private static TankBrain ResolveTank(Collider2D col)
-        {
-            if (col == null) return null;
-            if (col.TryGetComponent<ColliderOwnerRef>(out var ownerRef) && ownerRef != null)
-            {
-                if (ownerRef.TryGetOwner<TankBrain>(out var directBrain) && directBrain != null)
-                    return directBrain;
-                if (ownerRef.Owner is TankBrain brain)
-                    return brain;
-                if (ownerRef.Owner is Component comp)
-                {
-                    var compBrain = comp.GetComponent<TankBrain>() ?? comp.GetComponentInParent<TankBrain>();
-                    if (compBrain != null) return compBrain;
-                }
-                if (ownerRef.Owner is GameObject go)
-                {
-                    var goBrain = go.GetComponent<TankBrain>() ?? go.GetComponentInParent<TankBrain>();
-                    if (goBrain != null) return goBrain;
-                }
-            }
-            return col.GetComponentInParent<TankBrain>();
+            OnTargetHit?.Invoke(this, target, sideDir);
         }
     }
 }

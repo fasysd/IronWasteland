@@ -1,14 +1,14 @@
+using System;
 using System.Collections.Generic;
-using IronWasteland.Core;
-using IronWasteland.Tanks;
 using UnityEngine;
 
 namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
 {
     /// <summary>
     /// Hitbox kỹ năng Phun Dung Nham (PhunDungNham):
-    /// - Sử dụng BoxCollider2D kích thước 16m x 1.2m, offset = (8m, 0m), isTrigger = true.
-    /// - Gây 120% ATK (300 sát thương chuẩn) cho mọi Tank đứng trên đường tia.
+    /// - BoxCollider2D kích thước 16m x 1.2m, offset = (8m, 0m), isTrigger = true.
+    /// - Phát hiện mục tiêu qua EnemyTargetUtility và bắn event OnTargetHit về Brain.
+    /// - KHÔNG tự gây sát thương.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(BoxCollider2D))]
@@ -27,7 +27,9 @@ namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
         [Tooltip("Thời gian tồn tại của tia dung nham (giây).")]
         [SerializeField, Min(0.1f)] private float lifetime = 1.2f;
 
-        private readonly HashSet<TankBrain> m_DamagedTanks = new HashSet<TankBrain>();
+        public event Action<PhunDungNhamHitbox, Component> OnTargetHit;
+
+        private readonly HashSet<Component> m_DetectedTargets = new HashSet<Component>();
         private EnemyBrain m_Owner;
         private float m_BossAttack;
         private float m_Age;
@@ -37,7 +39,7 @@ namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
         public float BeamWidth => beamWidth;
         public float DamageRatio => damageRatio;
         public bool IsInitialized => m_Initialized;
-        public IReadOnlyCollection<TankBrain> DamagedTanks => m_DamagedTanks;
+        public IReadOnlyCollection<Component> DetectedTargets => m_DetectedTargets;
 
         private void Awake()
         {
@@ -66,6 +68,7 @@ namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
         {
             m_Owner = owner;
             m_BossAttack = bossAttack;
+            m_DetectedTargets.Clear();
             m_Initialized = true;
             m_Age = 0f;
             UpdateCollider();
@@ -94,53 +97,19 @@ namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
         private void HandleTrigger(Collider2D other)
         {
             if (other == null) return;
-            TankBrain tank = ResolveTank(other);
-            if (tank != null && tank.IsAlive)
+
+            if (EnemyTargetUtility.TryResolveTargetComponent(other, out Component target, out bool isAlive) && isAlive)
             {
-                ApplyHitToTank(tank);
+                NotifyTargetHit(target);
             }
         }
 
-        public void ApplyHitToTank(TankBrain tank)
+        public void NotifyTargetHit(Component target)
         {
-            if (tank == null || !tank.IsAlive) return;
-            if (!m_DamagedTanks.Add(tank)) return; // Mỗi Tank chịu sát thương 1 lần trong suốt tia
+            if (target == null || !EnemyTargetUtility.IsTargetAlive(target)) return;
+            if (!m_DetectedTargets.Add(target)) return;
 
-            float attackValue = m_BossAttack > 0f ? m_BossAttack : 250f;
-            float finalDamage = attackValue * damageRatio;
-
-            DamageInfo info = new DamageInfo(
-                m_Owner,
-                tank,
-                finalDamage,
-                0f,
-                tank.transform.position,
-                sourceType: DamageSourceType.EnemyAttack);
-
-            tank.TakeDamage(info);
-        }
-
-        private static TankBrain ResolveTank(Collider2D col)
-        {
-            if (col == null) return null;
-            if (col.TryGetComponent<ColliderOwnerRef>(out var ownerRef) && ownerRef != null)
-            {
-                if (ownerRef.TryGetOwner<TankBrain>(out var directBrain) && directBrain != null)
-                    return directBrain;
-                if (ownerRef.Owner is TankBrain brain)
-                    return brain;
-                if (ownerRef.Owner is Component comp)
-                {
-                    var compBrain = comp.GetComponent<TankBrain>() ?? comp.GetComponentInParent<TankBrain>();
-                    if (compBrain != null) return compBrain;
-                }
-                if (ownerRef.Owner is GameObject go)
-                {
-                    var goBrain = go.GetComponent<TankBrain>() ?? go.GetComponentInParent<TankBrain>();
-                    if (goBrain != null) return goBrain;
-                }
-            }
-            return col.GetComponentInParent<TankBrain>();
+            OnTargetHit?.Invoke(this, target);
         }
     }
 }

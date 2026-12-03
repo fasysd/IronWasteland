@@ -8,11 +8,11 @@ namespace IronWasteland.Enemies.Normal
 {
     /// <summary>
     /// Tinh Linh Nghĩa Địa - Kẻ địch thường di chuyển theo quỹ đạo (Waypoint Patrol).
-    /// Trong quá trình di chuyển, quái liên tục tạo ra các vùng hình tròn (DamageZone) trên mặt đất thông qua Object Pooling.
-    /// Cấu hình bán kính (Radius) và thời gian tồn tại (Duration) của vùng được thiết lập trực tiếp trên
-    /// DamageZone_TinhLinhNghiaDia GameObject nằm trong TinhLinhNghiaDia Prefab.
-    /// Tất cả các vùng gây sát thương đồng thời sau mỗi khoảng thời gian damageTickInterval.
-    /// Nếu xe tăng đứng trên nhiều vùng cùng lúc, chỉ nhận 1 lần sát thương trong nhịp tick đó.
+    /// Luồng kiến trúc chuẩn:
+    /// - Tuần tra waypoint và tạo các vùng DamageZone_TinhLinhNghiaDia qua Object Pooling.
+    /// - DamageZone chỉ quét mục tiêu theo nhịp tick và bắn event OnTargetsDetected.
+    /// - Brain lắng nghe event, chống cộng dồn sát thương nhiều vùng theo damageTickInterval,
+    ///   và trực tiếp gọi EnemyTargetUtility.TryDealDamage + ApplyCrowdControl(Slow).
     /// </summary>
     [DisallowMultipleComponent]
     public class NormalEnemy_TinhLinhNghiaDia : NormalEnemy_BasePatrol
@@ -25,7 +25,7 @@ namespace IronWasteland.Enemies.Normal
         [SerializeField, Min(0.2f)] private float spawnDistanceInterval = 3.0f;
 
         [Header("Damage Tick Settings")]
-        [Tooltip("Chu kỳ gây sát thương đồng loạt lên tất cả xe tăng trong các vùng (giây).")]
+        [Tooltip("Chu kỳ gây sát thương lên xe tăng trong các vùng (giây).")]
         [SerializeField, Min(0.1f)] private float damageTickInterval = 1.0f;
 
         [Tooltip("Tỷ lệ sát thương dựa trên chỉ số tấn công Stats.Attack ở mỗi nhịp tick (ví dụ: 0.5 = 50% Attack, 1.0 = 100% Attack).")]
@@ -37,10 +37,10 @@ namespace IronWasteland.Enemies.Normal
         [Header("Runtime Info (Pooling & Stats)")]
         [SerializeField, ReadOnly] private int activeZoneCount;
         [SerializeField, ReadOnly] private int pooledZoneCount;
-        [SerializeField, ReadOnly] private float damageTickTimer;
 
         private Vector2 m_LastSpawnPosition;
         private bool m_HasSpawnedFirstZone;
+        private readonly Dictionary<Component, float> m_LastHitTimes = new Dictionary<Component, float>();
         private readonly Queue<DamageZone_TinhLinhNghiaDia> m_ZonePool = new Queue<DamageZone_TinhLinhNghiaDia>();
         private readonly List<DamageZone_TinhLinhNghiaDia> m_ActiveZones = new List<DamageZone_TinhLinhNghiaDia>();
 
@@ -75,25 +75,22 @@ namespace IronWasteland.Enemies.Normal
             m_HasSpawnedFirstZone = false;
         }
 
+        protected override void OnRespawnReset()
+        {
+            m_LastSpawnPosition = transform.position;
+            m_HasSpawnedFirstZone = false;
+            m_LastHitTimes.Clear();
+        }
+
         protected override void OnBrainTick(float deltaTime)
         {
-            // 1. Chạy logic tuần tra waypoint cơ sở
             base.OnBrainTick(deltaTime);
 
             Vector2 currentPos = transform.position;
 
-            // 2. Tạo vùng sát thương khi di chuyển đạt khoảng cách spawnDistanceInterval
             if (!m_HasSpawnedFirstZone || Vector2.Distance(currentPos, m_LastSpawnPosition) >= spawnDistanceInterval)
             {
                 SpawnZone(currentPos);
-            }
-
-            // 3. Chu kỳ gây sát thương đồng loạt lên tất cả xe tăng trong các vùng
-            damageTickTimer += deltaTime;
-            if (damageTickTimer >= damageTickInterval)
-            {
-                damageTickTimer = 0f;
-                TickDamage();
             }
 
             activeZoneCount = m_ActiveZones.Count;
@@ -106,7 +103,6 @@ namespace IronWasteland.Enemies.Normal
 
             DamageZone_TinhLinhNghiaDia zone = null;
 
-            // Lấy từ Object Pool nếu có
             while (m_ZonePool.Count > 0)
             {
                 DamageZone_TinhLinhNghiaDia candidate = m_ZonePool.Dequeue();
@@ -117,18 +113,48 @@ namespace IronWasteland.Enemies.Normal
                 }
             }
 
-            // Nếu Pool trống, khởi tạo thêm instance mới từ template vào thế giới
             if (zone == null)
             {
                 zone = Instantiate(zoneTemplate, null);
+                zone.OnTargetsDetected += HandleZoneTargetsDetected;
             }
 
-            zone.SpawnAt(position, ReturnZoneToPool);
+            zone.SpawnAt(position, damageTickInterval, ReturnZoneToPool);
             // Online: client chỉ dựng bản sao visual của vùng, tự thu hồi khi host trả vùng về pool.
             NetVisualSpawn.Follow(zoneTemplate != null ? zoneTemplate.gameObject : null, zone.gameObject);
             m_ActiveZones.Add(zone);
             m_LastSpawnPosition = position;
             m_HasSpawnedFirstZone = true;
+        }
+
+        private void HandleZoneTargetsDetected(DamageZone_TinhLinhNghiaDia zone, HashSet<Component> targets)
+        {
+            if (targets == null || targets.Count == 0) return;
+
+            float now = Time.time;
+            float dedupWindow = Mathf.Max(0.05f, damageTickInterval - 0.05f);
+            float baseAtk = Stats != null ? Stats.Attack : 10f;
+            float damage = baseAtk * damageMultiplierPerTick;
+
+            foreach (Component target in targets)
+            {
+                if (!EnemyTargetUtility.IsTargetAlive(target)) continue;
+
+                // Chống cộng dồn sát thương nếu mục tiêu đứng đè trên nhiều vùng giao nhau
+                if (m_LastHitTimes.TryGetValue(target, out float lastHit) && (now - lastHit) < dedupWindow)
+                {
+                    continue;
+                }
+
+                m_LastHitTimes[target] = now;
+                EnemyTargetUtility.TryDealDamage(this, target, damage, target.transform.position);
+
+                if (target is TankBrain tank)
+                {
+                    // GDD: Giảm 20% Tốc độ trong 2s, kích hoạt lại sẽ đặt lại thời gian duy trì
+                    tank.ApplyCrowdControl(CrowdControlType.Slow, 2.0f, 0.20f);
+                }
+            }
         }
 
         private void ReturnZoneToPool(DamageZone_TinhLinhNghiaDia zone)
@@ -138,44 +164,6 @@ namespace IronWasteland.Enemies.Normal
             NetVisualSpawn.End(zone.gameObject);
             m_ActiveZones.Remove(zone);
             m_ZonePool.Enqueue(zone);
-        }
-
-        private void TickDamage()
-        {
-            // Dọn dẹp các vùng đã bị hủy hoặc không còn active
-            m_ActiveZones.RemoveAll(z => z == null || !z.IsActive);
-            if (m_ActiveZones.Count == 0) return;
-
-            // Tổng hợp tất cả các mục tiêu từ tất cả các vùng vào HashSet
-            // HashSet đảm bảo mỗi mục tiêu chỉ được lưu 1 lần duy nhất kể cả đứng trên nhiều vùng giao nhau
-            var targetBatch = new HashSet<Component>();
-            for (int i = 0; i < m_ActiveZones.Count; i++)
-            {
-                DamageZone_TinhLinhNghiaDia zone = m_ActiveZones[i];
-                if (zone != null && zone.IsActive)
-                {
-                    zone.CollectTargetsInZone(targetBatch);
-                }
-            }
-
-            if (targetBatch.Count == 0) return;
-
-            // Đồng loạt gây sát thương lên từng mục tiêu tìm được
-            float baseAtk = Stats != null ? Stats.Attack : 10f;
-            float damage = baseAtk * damageMultiplierPerTick;
-
-            foreach (Component target in targetBatch)
-            {
-                if (!EnemyTargetUtility.IsTargetAlive(target)) continue;
-
-                EnemyTargetUtility.TryDealDamage(this, target, damage, target.transform.position);
-
-                if (target is TankBrain tank)
-                {
-                    // GDD: Giảm 20% Tốc độ trong 2s, kích hoạt lại sẽ đặt lại thời gian duy trì
-                    tank.ApplyCrowdControl(IronWasteland.Core.CrowdControlType.Slow, 2.0f, 0.20f);
-                }
-            }
         }
 
         protected override void Die()
@@ -202,6 +190,7 @@ namespace IronWasteland.Enemies.Normal
                 DamageZone_TinhLinhNghiaDia pooled = m_ZonePool.Dequeue();
                 if (pooled != null && pooled != zoneTemplate)
                 {
+                    pooled.OnTargetsDetected -= HandleZoneTargetsDetected;
                     Destroy(pooled.gameObject);
                 }
             }
@@ -210,10 +199,12 @@ namespace IronWasteland.Enemies.Normal
             {
                 if (m_ActiveZones[i] != null && m_ActiveZones[i] != zoneTemplate)
                 {
+                    m_ActiveZones[i].OnTargetsDetected -= HandleZoneTargetsDetected;
                     Destroy(m_ActiveZones[i].gameObject);
                 }
             }
             m_ActiveZones.Clear();
+            m_LastHitTimes.Clear();
         }
     }
 }

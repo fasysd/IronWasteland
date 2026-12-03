@@ -1295,6 +1295,7 @@ namespace IronWasteland.Enemies
 
             DeadlandSoulProjectile projectile = Instantiate(sparkProjectilePrefab, origin, Quaternion.identity);
             projectile.Initialize(target.transform, direction, sparkSpeed, Stats.Attack * sparkDamageRatio, this);
+            projectile.OnTargetHit += HandleSparkProjectileHit;
 
             SpriteRenderer[] renderers = projectile.GetComponentsInChildren<SpriteRenderer>();
             for (int i = 0; i < renderers.Length; i++)
@@ -1306,6 +1307,15 @@ namespace IronWasteland.Enemies
 
             GetComponent<IronWasteland.Net.EnemyNetState>()?.BroadcastVfx(
                 "SparkProjectile", origin, 0f, direction, sparkSpeed, 0f);
+        }
+
+        private void HandleSparkProjectileHit(DeadlandSoulProjectile projectile, Component hitTarget)
+        {
+            if (projectile != null) projectile.OnTargetHit -= HandleSparkProjectileHit;
+            if (!EnemyTargetUtility.IsTargetAlive(hitTarget)) return;
+
+            float damage = (projectile != null && projectile.Damage > 0f) ? projectile.Damage : Stats.Attack * sparkDamageRatio;
+            EnemyTargetUtility.TryDealDamage(this, hitTarget, damage, hitTarget.transform.position);
         }
 
         private void SpawnMoon()

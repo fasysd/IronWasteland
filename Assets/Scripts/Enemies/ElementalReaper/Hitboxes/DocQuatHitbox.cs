@@ -1,18 +1,14 @@
-using System.Collections;
+using System;
 using System.Collections.Generic;
-using IronWasteland.Core;
-using IronWasteland.Core.Effects;
-using IronWasteland.Tanks;
 using UnityEngine;
 
 namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
 {
     /// <summary>
     /// Hitbox kỹ năng Độc Quật (DocQuat 180°):
-    /// - Sử dụng PolygonCollider2D dạng bán nguyệt 180 độ bán kính 4m, isTrigger = true.
-    /// - Gây 100% ATK (250 sát thương chuẩn).
-    /// - Làm chậm 20% qua tank.ApplyCrowdControl(CrowdControlType.Slow, 5f, 0.2f).
-    /// - Giảm 10% DEF qua Stat Modifier trong 5s.
+    /// - PolygonCollider2D bán nguyệt 180 độ bán kính 4m, isTrigger = true.
+    /// - Phát hiện mục tiêu qua EnemyTargetUtility và bắn event OnTargetHit về Brain.
+    /// - KHÔNG tự gây sát thương, làm chậm hay giảm giáp.
     /// </summary>
     [DisallowMultipleComponent]
     public class DocQuatHitbox : MonoBehaviour
@@ -39,7 +35,9 @@ namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
         [Tooltip("Thời gian tồn tại của hitbox (giây).")]
         [SerializeField, Min(0.05f)] private float lifetime = 0.45f;
 
-        private readonly HashSet<TankBrain> m_DamagedTanks = new HashSet<TankBrain>();
+        public event Action<DocQuatHitbox, Component> OnTargetHit;
+
+        private readonly HashSet<Component> m_DetectedTargets = new HashSet<Component>();
         private EnemyBrain m_Owner;
         private float m_BossAttack;
         private float m_Age;
@@ -48,9 +46,11 @@ namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
         public float Radius => radius;
         public float DamageRatio => damageRatio;
         public float SlowRatio => slowRatio;
+        public float SlowDuration => slowDuration;
         public float DefReductionRatio => defReductionRatio;
+        public float DefReductionDuration => defReductionDuration;
         public bool IsInitialized => m_Initialized;
-        public IReadOnlyCollection<TankBrain> DamagedTanks => m_DamagedTanks;
+        public IReadOnlyCollection<Component> DetectedTargets => m_DetectedTargets;
 
         private void Awake()
         {
@@ -85,6 +85,7 @@ namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
         {
             m_Owner = owner;
             m_BossAttack = bossAttack;
+            m_DetectedTargets.Clear();
             m_Initialized = true;
             m_Age = 0f;
             UpdateCollider();
@@ -113,64 +114,19 @@ namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
         private void HandleTrigger(Collider2D other)
         {
             if (other == null) return;
-            TankBrain tank = ResolveTank(other);
-            if (tank != null && tank.IsAlive)
+
+            if (EnemyTargetUtility.TryResolveTargetComponent(other, out Component target, out bool isAlive) && isAlive)
             {
-                ApplyHitToTank(tank);
+                NotifyTargetHit(target);
             }
         }
 
-        public void ApplyHitToTank(TankBrain tank)
+        public void NotifyTargetHit(Component target)
         {
-            if (tank == null || !tank.IsAlive) return;
-            if (!m_DamagedTanks.Add(tank)) return; // Mỗi Tank chịu đòn 1 lần
+            if (target == null || !EnemyTargetUtility.IsTargetAlive(target)) return;
+            if (!m_DetectedTargets.Add(target)) return;
 
-            float attackValue = m_BossAttack > 0f ? m_BossAttack : 250f;
-            float finalDamage = attackValue * damageRatio;
-
-            DamageInfo info = new DamageInfo(
-                m_Owner,
-                tank,
-                finalDamage,
-                0f,
-                tank.transform.position,
-                sourceType: DamageSourceType.EnemyAttack);
-
-            tank.TakeDamage(info);
-
-            // Làm chậm 20% trong 5s
-            tank.ApplyCrowdControl(CrowdControlType.Slow, slowDuration, slowRatio);
-
-            // Giảm 10% DEF qua StatModifierEffect trong 5s chuẩn kiến trúc TankBrain
-            tank.ApplyEffect(new StatModifierEffect(
-                "DocQuat_DefDebuff",
-                "Độc Quật Giảm Thủ",
-                defReductionDuration,
-                null,
-                new TankStats { Defense = -defReductionRatio }));
-        }
-
-        private static TankBrain ResolveTank(Collider2D col)
-        {
-            if (col == null) return null;
-            if (col.TryGetComponent<ColliderOwnerRef>(out var ownerRef) && ownerRef != null)
-            {
-                if (ownerRef.TryGetOwner<TankBrain>(out var directBrain) && directBrain != null)
-                    return directBrain;
-                if (ownerRef.Owner is TankBrain brain)
-                    return brain;
-                if (ownerRef.Owner is Component comp)
-                {
-                    var compBrain = comp.GetComponent<TankBrain>() ?? comp.GetComponentInParent<TankBrain>();
-                    if (compBrain != null) return compBrain;
-                }
-                if (ownerRef.Owner is GameObject go)
-                {
-                    var goBrain = go.GetComponent<TankBrain>() ?? go.GetComponentInParent<TankBrain>();
-                    if (goBrain != null) return goBrain;
-                }
-            }
-            return col.GetComponentInParent<TankBrain>();
+            OnTargetHit?.Invoke(this, target);
         }
     }
 }

@@ -1,17 +1,14 @@
-using System.Collections;
+using System;
 using System.Collections.Generic;
-using IronWasteland.Core;
-using IronWasteland.Tanks;
 using UnityEngine;
 
 namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
 {
     /// <summary>
     /// Hitbox kỹ năng Sóng Thủy Triều (ThuyTrieu):
-    /// - Sử dụng PolygonCollider2D hình nón bán kính 4m (cung góc 60° phía trước), isTrigger = true.
-    /// - Gây 100% ATK lên mọi Tank trong vùng ảnh hưởng.
-    /// - Cơ chế Knockback 3m: đẩy lùi Tank theo hướng (tankPos - bossPos).normalized trong 0.25s theo Ease-out cubic.
-    /// - Kết hợp tank.ApplyCrowdControl(CrowdControlType.Knockback, 0.25f, 3.0f).
+    /// - PolygonCollider2D hình nón bán kính 4m (cung góc 60° phía trước), isTrigger = true.
+    /// - Phát hiện mục tiêu qua EnemyTargetUtility và bắn event OnTargetHit(hitbox, target, knockbackDir).
+    /// - KHÔNG tự gây sát thương hay đẩy lùi.
     /// </summary>
     [DisallowMultipleComponent]
     public class ThuyTrieuHitbox : MonoBehaviour
@@ -35,7 +32,9 @@ namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
         [Tooltip("Thời gian tồn tại của hitbox (giây).")]
         [SerializeField, Min(0.05f)] private float lifetime = 0.6f;
 
-        private readonly HashSet<TankBrain> m_DamagedTanks = new HashSet<TankBrain>();
+        public event Action<ThuyTrieuHitbox, Component, Vector2> OnTargetHit;
+
+        private readonly HashSet<Component> m_DetectedTargets = new HashSet<Component>();
         private EnemyBrain m_Owner;
         private float m_BossAttack;
         private float m_Age;
@@ -44,9 +43,10 @@ namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
         public float Radius => radius;
         public float ConeAngle => coneAngle;
         public float KnockbackDistance => knockbackDistance;
+        public float KnockbackDuration => knockbackDuration;
         public float DamageRatio => damageRatio;
         public bool IsInitialized => m_Initialized;
-        public IReadOnlyCollection<TankBrain> DamagedTanks => m_DamagedTanks;
+        public IReadOnlyCollection<Component> DetectedTargets => m_DetectedTargets;
 
         private void Awake()
         {
@@ -57,7 +57,7 @@ namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
         private void OnValidate()
         {
             UpdateCollider();
-            var vfx = GetComponent<IronWasteland.Enemies.ElementalReaper.VFX.ThuyTrieuVFX>();
+            var vfx = GetComponent<VFX.ThuyTrieuVFX>();
             if (vfx != null)
             {
                 vfx.SyncSettingsFromHitbox();
@@ -89,6 +89,7 @@ namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
         {
             m_Owner = owner;
             m_BossAttack = bossAttack;
+            m_DetectedTargets.Clear();
             m_Initialized = true;
             m_Age = 0f;
             UpdateCollider();
@@ -117,99 +118,26 @@ namespace IronWasteland.Enemies.ElementalReaper.Hitboxes
         private void HandleTrigger(Collider2D other)
         {
             if (other == null) return;
-            TankBrain tank = ResolveTank(other);
-            if (tank != null && tank.IsAlive)
+
+            if (EnemyTargetUtility.TryResolveTargetComponent(other, out Component target, out bool isAlive) && isAlive)
             {
-                ApplyHitToTank(tank);
+                NotifyTargetHit(target);
             }
         }
 
-        public void ApplyHitToTank(TankBrain tank)
+        public void NotifyTargetHit(Component target)
         {
-            if (tank == null || !tank.IsAlive) return;
-            if (!m_DamagedTanks.Add(tank)) return; // Mỗi Tank chỉ chịu đòn 1 lần
+            if (target == null || !EnemyTargetUtility.IsTargetAlive(target)) return;
+            if (!m_DetectedTargets.Add(target)) return;
 
-            float attackValue = m_BossAttack > 0f ? m_BossAttack : 250f;
-            float finalDamage = attackValue * damageRatio;
-
-            DamageInfo info = new DamageInfo(
-                m_Owner,
-                tank,
-                finalDamage,
-                0f,
-                tank.transform.position,
-                sourceType: DamageSourceType.EnemyAttack);
-
-            tank.TakeDamage(info);
-
-            // Cơ chế Knockback 3m
             Vector2 origin = m_Owner != null ? (Vector2)m_Owner.transform.position : (Vector2)transform.position;
-            Vector2 dir = ((Vector2)tank.transform.position - origin).normalized;
+            Vector2 dir = ((Vector2)target.transform.position - origin).normalized;
             if (dir.sqrMagnitude < 0.001f)
             {
-                dir = transform.right; // Fallback theo hướng mặt của hitbox
+                dir = transform.right;
             }
 
-            tank.ApplyCrowdControl(CrowdControlType.Knockback, knockbackDuration, knockbackDistance);
-            if (tank.gameObject.activeInHierarchy)
-            {
-                tank.StartCoroutine(SmoothKnockbackRoutine(tank, dir, knockbackDistance, knockbackDuration));
-            }
-        }
-
-        private IEnumerator SmoothKnockbackRoutine(TankBrain tank, Vector2 direction, float distance, float duration)
-        {
-            if (tank == null) yield break;
-
-            Vector2 startPos = tank.transform.position;
-            Vector2 targetPos = startPos + direction * distance;
-            float elapsed = 0f;
-            var rb = tank.GetComponent<Rigidbody2D>();
-
-            while (elapsed < duration)
-            {
-                if (tank == null || !tank.IsAlive) yield break;
-                elapsed += Time.deltaTime;
-                float t = Mathf.Clamp01(elapsed / duration);
-                // Ease-out cubic: 1 - (1 - t)^3
-                float ease = 1f - Mathf.Pow(1f - t, 3f);
-                Vector2 currentPos = Vector2.Lerp(startPos, targetPos, ease);
-                if (rb != null)
-                {
-                    rb.linearVelocity = Vector2.zero;
-                    rb.position = currentPos;
-                }
-                tank.transform.position = currentPos;
-                yield return null;
-            }
-
-            if (tank != null)
-            {
-                IronWasteland.Net.NetTeleport.Move(tank, targetPos);
-            }
-        }
-
-        private static TankBrain ResolveTank(Collider2D col)
-        {
-            if (col == null) return null;
-            if (col.TryGetComponent<ColliderOwnerRef>(out var ownerRef) && ownerRef != null)
-            {
-                if (ownerRef.TryGetOwner<TankBrain>(out var directBrain) && directBrain != null)
-                    return directBrain;
-                if (ownerRef.Owner is TankBrain brain)
-                    return brain;
-                if (ownerRef.Owner is Component comp)
-                {
-                    var compBrain = comp.GetComponent<TankBrain>() ?? comp.GetComponentInParent<TankBrain>();
-                    if (compBrain != null) return compBrain;
-                }
-                if (ownerRef.Owner is GameObject go)
-                {
-                    var goBrain = go.GetComponent<TankBrain>() ?? go.GetComponentInParent<TankBrain>();
-                    if (goBrain != null) return goBrain;
-                }
-            }
-            return col.GetComponentInParent<TankBrain>();
+            OnTargetHit?.Invoke(this, target, dir);
         }
     }
 }

@@ -93,6 +93,8 @@ namespace IronWasteland.Enemies.ElementalReaper
         private float m_CrystalTimer;
         private bool m_IsActive;
 
+        public event Action<ElementalCrystal, CrystalShape, ElementalType, TankBrain, ElementalReaperClone> OnCrystalTriggered;
+
         public float AltarRadius => altarRadius;
         public ElementalAltarData FireAltar => fireAltar;
         public ElementalAltarData PoisonAltar => poisonAltar;
@@ -420,8 +422,23 @@ namespace IronWasteland.Enemies.ElementalReaper
             if (crystal != null)
             {
                 crystal.SetupCrystal(shape, element, targetClone, this);
+                crystal.OnCrystalTriggered += HandleCrystalTriggered;
                 m_ActiveCrystals.Add(crystal);
             }
+        }
+
+        private void HandleCrystalTriggered(
+            ElementalCrystal crystal,
+            CrystalShape shape,
+            ElementalType element,
+            TankBrain tank,
+            ElementalReaperClone targetClone)
+        {
+            if (crystal != null)
+            {
+                crystal.OnCrystalTriggered -= HandleCrystalTriggered;
+            }
+            OnCrystalTriggered?.Invoke(crystal, shape, element, tank, targetClone);
         }
 
         /// <summary>
@@ -515,7 +532,11 @@ namespace IronWasteland.Enemies.ElementalReaper
             // 2. Dọn dẹp tinh thể
             for (int i = 0; i < m_ActiveCrystals.Count; i++)
             {
-                if (m_ActiveCrystals[i] != null) DestroyOrDespawn(m_ActiveCrystals[i].gameObject);
+                if (m_ActiveCrystals[i] != null)
+                {
+                    m_ActiveCrystals[i].OnCrystalTriggered -= HandleCrystalTriggered;
+                    DestroyOrDespawn(m_ActiveCrystals[i].gameObject);
+                }
             }
             m_ActiveCrystals.Clear();
 

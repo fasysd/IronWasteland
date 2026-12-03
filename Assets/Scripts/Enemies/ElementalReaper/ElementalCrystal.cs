@@ -1,7 +1,6 @@
 using System;
-using IronWasteland.Core;
-using IronWasteland.Core.Effects;
 using IronWasteland.Tanks;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace IronWasteland.Enemies.ElementalReaper
@@ -15,11 +14,8 @@ namespace IronWasteland.Enemies.ElementalReaper
 
     /// <summary>
     /// Tinh thể nguyên tố sinh ra định kỳ trong Tế Đàn Sub-Arena:
-    /// - Không có ColliderOwnerRef trỏ tới Boss (tránh Tank bắn trúng tinh thể gây sát thương nhầm lên Boss).
-    /// - Khi Tank chạm vào:
-    ///   + Circle: Choáng Bản sao cùng hệ 2s.
-    ///   + Square: Trừ 10% Max HP Bản sao cùng hệ.
-    ///   + Triangle: Tank nhận Khiên chặn 1 hit + tăng 25% Xuyên giáp trong 3s.
+    /// - KHÔNG tự áp dụng Stun, sát thương, khiên hay buff: chỉ phát hiện va chạm Tank
+    ///   và bắn event OnCrystalTriggered để Brain xử lý hiệu ứng.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(CircleCollider2D))]
@@ -69,12 +65,15 @@ namespace IronWasteland.Enemies.ElementalReaper
         private float m_Age;
         private bool m_Collected;
 
+        public event Action<ElementalCrystal, CrystalShape, ElementalType, TankBrain, ElementalReaperClone> OnCrystalTriggered;
+
         public CrystalShape Shape => shape;
         public ElementalType Element => element;
         public float StunDuration => stunDuration;
         public float DamageRatio => damageRatio;
         public float ShieldDuration => shieldDuration;
         public float ArmorPenRatio => armorPenRatio;
+        public float ArmorPenDuration => armorPenDuration;
         public ElementalReaperClone TargetClone => m_TargetClone;
         public ElementalAltarsSubArena Arena => m_Arena;
         public bool IsCollected => m_Collected;
@@ -167,6 +166,12 @@ namespace IronWasteland.Enemies.ElementalReaper
 
         private void Update()
         {
+            if (TankBrain.NetworkSessionActive)
+            {
+                var manager = NetworkManager.Singleton;
+                if (manager == null || !manager.IsServer) return;
+            }
+
             m_Age += Time.deltaTime;
             if (m_Age >= lifetime && !m_Collected)
             {
@@ -176,6 +181,12 @@ namespace IronWasteland.Enemies.ElementalReaper
 
         private void OnTriggerEnter2D(Collider2D other)
         {
+            if (TankBrain.NetworkSessionActive)
+            {
+                var manager = NetworkManager.Singleton;
+                if (manager == null || !manager.IsServer) return;
+            }
+
             if (m_Collected || other == null) return;
 
             TankBrain tank = ResolveTank(other);
@@ -190,47 +201,30 @@ namespace IronWasteland.Enemies.ElementalReaper
             if (m_Collected || tank == null) return;
             m_Collected = true;
 
-            // Resolve target clone: nếu targetClone hiện tại null hoặc đã chết, thử tìm lại bản sao cùng hệ từ Arena
             ElementalReaperClone activeTargetClone = m_TargetClone;
             if ((activeTargetClone == null || !activeTargetClone.IsAlive) && m_Arena != null)
             {
                 activeTargetClone = m_Arena.GetCloneByElement(element);
             }
 
-            switch (shape)
-            {
-                case CrystalShape.Circle:
-                    if (activeTargetClone != null && activeTargetClone.IsAlive)
-                    {
-                        activeTargetClone.ApplyCrowdControl(CrowdControlType.Stun, stunDuration);
-                    }
-                    break;
-
-                case CrystalShape.Square:
-                    if (activeTargetClone != null && activeTargetClone.IsAlive)
-                    {
-                        float dmg = activeTargetClone.MaxHealth * damageRatio;
-                        activeTargetClone.TakeDamage(new DamageInfo { RawDamage = dmg, ArmorPenetration = 1.0f, Target = activeTargetClone });
-                    }
-                    break;
-
-                case CrystalShape.Triangle:
-                    tank.AddShield(9999f, shieldDuration, $"CrystalShield_{Guid.NewGuid():N}", this, "Khiên Tinh Thể", maxAbsorbHits: 1);
-                    var armorPenBuff = new StatModifierEffect(
-                        $"CrystalArmorPen_{Guid.NewGuid():N}",
-                        "Xuyên Giáp Tinh Thể",
-                        armorPenDuration,
-                        flatModifier: new TankStats { ArmorPenetration = armorPenRatio }
-                    );
-                    tank.ApplyEffect(armorPenBuff);
-                    break;
-            }
+            OnCrystalTriggered?.Invoke(this, shape, element, tank, activeTargetClone);
 
             Despawn();
         }
 
         private void Despawn()
         {
+            if (TankBrain.NetworkSessionActive &&
+                TryGetComponent(out NetworkObject netObj) && netObj.IsSpawned)
+            {
+                var manager = NetworkManager.Singleton;
+                if (manager != null && manager.IsServer)
+                {
+                    netObj.Despawn(true);
+                }
+                return;
+            }
+
             if (Application.isPlaying) Destroy(gameObject);
             else DestroyImmediate(gameObject);
         }

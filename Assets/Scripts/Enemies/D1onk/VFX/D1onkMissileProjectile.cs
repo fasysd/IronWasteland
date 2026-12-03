@@ -1,18 +1,12 @@
 using System;
-using IronWasteland.Core;
-using IronWasteland.Tanks;
 using UnityEngine;
 
 namespace IronWasteland.Enemies.D1onk.VFX
 {
     /// <summary>
     /// Đạn tên lửa bắn từ 14 nòng súng của Trưởng Quản Ngục D1onk (Bị động Pháo Hạm Đa Nòng).
-    /// Hướng bắn ban đầu ra khỏi nòng súng là -gunTransform.right.
-    /// Có khói lửa đẩy phía sau và phát nổ khi va chạm hoặc hết thời gian sống.
-    /// 
-    /// RÀNG BUỘC KIẾN TRÚC:
-    /// - ColliderRef ở VFX prefab hoặc đạn prefab TUYỆT ĐỐI KHÔNG được lấy EliteEnemyBrain của D1onk làm owner.
-    /// - Không tự ý AddComponent ngầm.
+    /// - Quản lý quỹ đạo bay và phát hiện va chạm mục tiêu qua EnemyTargetUtility.
+    /// - KHÔNG tự gây sát thương: chỉ bắn event OnTargetHit để Brain/Heart xử lý sát thương.
     /// </summary>
     [DisallowMultipleComponent]
     public class D1onkMissileProjectile : MonoBehaviour
@@ -30,7 +24,7 @@ namespace IronWasteland.Enemies.D1onk.VFX
         [Tooltip("Thời gian sống tối đa trước khi tự phát nổ (giây).")]
         [SerializeField, Min(0.5f)] private float maxLifetime = 5f;
 
-        [Tooltip("Bán kính nổ sát thương.")]
+        [Tooltip("Bán kính nổ va chạm.")]
         [SerializeField, Min(0.2f)] private float hitRadius = 0.8f;
 
         [Header("Components & Prefabs")]
@@ -38,6 +32,9 @@ namespace IronWasteland.Enemies.D1onk.VFX
         [SerializeField] private TrailRenderer thrusterTrail;
         [SerializeField] private ParticleSystem exhaustParticles;
         [SerializeField] private GameObject impactExplosionPrefab;
+
+        /// <summary>Kích hoạt khi tên lửa chạm mục tiêu hợp lệ (trước khi Detonate).</summary>
+        public event Action<D1onkMissileProjectile, Component> OnTargetHit;
 
         private Transform m_Target;
         private Vector2 m_FlyDirection = Vector2.right;
@@ -63,7 +60,6 @@ namespace IronWasteland.Enemies.D1onk.VFX
             m_Age = 0f;
             m_Detonated = false;
 
-            // Xoay đầu tên lửa theo hướng bay
             float angle = Mathf.Atan2(m_FlyDirection.y, m_FlyDirection.x) * Mathf.Rad2Deg;
             transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
@@ -78,9 +74,6 @@ namespace IronWasteland.Enemies.D1onk.VFX
             ManualTick(Time.deltaTime);
         }
 
-        /// <summary>
-        /// Tiến trình mô phỏng bay của tên lửa. Phục vụ unit test mô phỏng headless.
-        /// </summary>
         public void ManualTick(float dt)
         {
             if (m_Detonated) return;
@@ -88,7 +81,6 @@ namespace IronWasteland.Enemies.D1onk.VFX
             m_Age += dt;
             m_CurrentSpeed += acceleration * dt;
 
-            // Bẻ lái nhẹ về mục tiêu nếu có
             if (m_Target != null && m_Target.gameObject.activeInHierarchy && turnSpeed > 0f)
             {
                 Vector2 toTarget = (Vector2)m_Target.position - (Vector2)transform.position;
@@ -100,14 +92,15 @@ namespace IronWasteland.Enemies.D1onk.VFX
 
                 if (toTarget.magnitude <= hitRadius)
                 {
-                    TankBrain tank = ResolveTankBrain(m_Target.GetComponent<Collider2D>()) ?? m_Target.GetComponent<TankBrain>() ?? m_Target.GetComponentInParent<TankBrain>();
-                    if (tank != null) DamageTank(tank);
+                    if (EnemyTargetUtility.TryResolveTargetComponent(m_Target, out Component resolved, out bool isAlive) && isAlive)
+                    {
+                        OnTargetHit?.Invoke(this, resolved);
+                    }
                     Detonate();
                     return;
                 }
             }
 
-            // Di chuyển
             transform.position += (Vector3)(m_FlyDirection * (m_CurrentSpeed * dt));
             float angle = Mathf.Atan2(m_FlyDirection.y, m_FlyDirection.x) * Mathf.Rad2Deg;
             transform.rotation = Quaternion.Euler(0f, 0f, angle);
@@ -122,52 +115,19 @@ namespace IronWasteland.Enemies.D1onk.VFX
         {
             if (m_Detonated || other == null) return;
 
-            // Bỏ qua bản thân boss và quái khác
             if (other.GetComponentInParent<EnemyBrain>() != null) return;
 
-            TankBrain tank = ResolveTankBrain(other);
-            if (tank != null)
+            if (EnemyTargetUtility.TryResolveTargetComponent(other, out Component target, out bool isAlive) && isAlive)
             {
-                DamageTank(tank);
+                OnTargetHit?.Invoke(this, target);
                 Detonate();
                 return;
             }
 
-            // Va chạm tường hoặc vật cản không phải trigger
             if (!other.isTrigger)
             {
                 Detonate();
             }
-        }
-
-        private void DamageTank(TankBrain tank)
-        {
-            if (tank == null || !tank.IsAlive || m_Damage <= 0f) return;
-            DamageInfo info = new DamageInfo(m_Owner, tank, m_Damage, 0f, tank.transform.position, sourceType: DamageSourceType.EnemyAttack);
-            tank.TakeDamage(info);
-        }
-
-        public static TankBrain ResolveTankBrain(Collider2D col)
-        {
-            if (col == null) return null;
-            if (col.TryGetComponent<ColliderOwnerRef>(out var targetRef) && targetRef != null)
-            {
-                if (targetRef.TryGetOwner<TankBrain>(out var directBrain) && directBrain != null)
-                    return directBrain;
-                if (targetRef.Owner is TankBrain brain)
-                    return brain;
-                if (targetRef.Owner is Component comp)
-                {
-                    var compBrain = comp.GetComponent<TankBrain>() ?? comp.GetComponentInParent<TankBrain>();
-                    if (compBrain != null) return compBrain;
-                }
-                if (targetRef.Owner is GameObject go)
-                {
-                    var goBrain = go.GetComponent<TankBrain>() ?? go.GetComponentInParent<TankBrain>();
-                    if (goBrain != null) return goBrain;
-                }
-            }
-            return col.GetComponentInParent<TankBrain>();
         }
 
         public void Detonate()

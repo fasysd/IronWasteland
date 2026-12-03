@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using IronWasteland.Core;
 using IronWasteland.Tanks;
 using UnityEngine;
 
@@ -8,13 +6,11 @@ namespace IronWasteland.Enemies.DeadlandPhantom
 {
     /// <summary>
     /// Thực thể Vết Nứt Không Gian (SpatialRift):
-    /// - Quản lý vòng đời vết nứt hư không (tồn tại tối đa lifetime giây, mặc định 14s).
-    /// - Định kỳ spawnInterval giây (mặc định 8s) tự động triệu hồi 1 quái thường ngẫu nhiên từ pool quái Chương 1.
-    /// - Khi Tank chạm vào Trigger Collider:
-    ///   + Dịch chuyển tức thời Tank tới vị trí của Boss Bóng Ma Tử Địa.
-    ///   + Gây sát thương bằng damageRatio (mặc định 100% ATK) của Boss lên Tank.
-    ///   + Kích hoạt hiệu ứng nổ xoáy và tự hủy vết nứt.
-    /// - Bán kính tương tác được đồng bộ trực tiếp với CircleCollider2D trên Inspector.
+    /// - Quản lý vòng đời vết nứt (tồn tại lifetime giây, định kỳ triệu hồi quái Chương 1).
+    /// - Khi mục tiêu chạm vào Trigger Collider: phát hiện qua EnemyTargetUtility,
+    ///   bắn event OnTargetTriggered về Brain để Brain tự dịch chuyển và gây sát thương,
+    ///   sau đó kích hoạt VFX nổ xoáy và tự hủy vết nứt.
+    /// - KHÔNG tự dịch chuyển Tank và KHÔNG tự gây sát thương.
     /// </summary>
     [DisallowMultipleComponent]
     public class SpatialRift : MonoBehaviour
@@ -43,10 +39,12 @@ namespace IronWasteland.Enemies.DeadlandPhantom
         private bool m_Triggered;
         private bool m_IsDestroyed;
 
+        public event Action<SpatialRift, Component> OnTargetTriggered;
         public event Action<SpatialRift> OnRiftDestroyed;
 
         public float Lifetime => lifetime;
         public float SpawnInterval => spawnInterval;
+        public float DamageRatio => damageRatio;
         public float RiftRadius => m_Collider != null ? m_Collider.radius : riftRadius;
         public float Age => m_Age;
         public float SpawnTimer => m_SpawnTimer;
@@ -75,7 +73,6 @@ namespace IronWasteland.Enemies.DeadlandPhantom
 
         private void OnDestroy()
         {
-
             if (m_Vfx != null)
             {
                 m_Vfx.TankEntered -= HandleVfxTankEntered;
@@ -123,7 +120,7 @@ namespace IronWasteland.Enemies.DeadlandPhantom
 
         private void Update()
         {
-            if (IronWasteland.Tanks.TankBrain.NetworkSessionActive)
+            if (TankBrain.NetworkSessionActive)
             {
                 var manager = Unity.Netcode.NetworkManager.Singleton;
                 if (manager == null || !manager.IsServer) return;
@@ -135,14 +132,12 @@ namespace IronWasteland.Enemies.DeadlandPhantom
             m_Age += dt;
             m_SpawnTimer += dt;
 
-            // Kiểm tra chu kỳ sinh quái Chương 1
             if (m_SpawnTimer >= spawnInterval)
             {
                 m_SpawnTimer = 0f;
                 SpawnChapterOneMinion();
             }
 
-            // Hết thời gian sống tự tiêu biến
             if (m_Age >= lifetime)
             {
                 DestroyRift();
@@ -175,63 +170,43 @@ namespace IronWasteland.Enemies.DeadlandPhantom
 
         private void HandleTriggerEnter(Collider2D other)
         {
-            if (IronWasteland.Tanks.TankBrain.NetworkSessionActive)
+            if (TankBrain.NetworkSessionActive)
             {
                 var manager = Unity.Netcode.NetworkManager.Singleton;
                 if (manager == null || !manager.IsServer) return;
             }
 
             if (m_Triggered || m_IsDestroyed || other == null) return;
-            TankBrain tank = ResolveTank(other);
-            if (tank != null && tank.IsAlive)
+
+            if (EnemyTargetUtility.TryResolveTargetComponent(other, out Component target, out bool isAlive) && isAlive)
             {
-                TriggerAbsorbTank(tank);
+                TriggerAbsorbTarget(target);
             }
         }
 
         private void HandleVfxTankEntered(SpatialRiftVFX sender, TankBrain tank)
         {
-            if (m_Triggered || m_IsDestroyed || tank == null || !tank.IsAlive) return;
-            TriggerAbsorbTank(tank);
+            if (m_Triggered || m_IsDestroyed || tank == null || !tank.IsTargetableByEnemy) return;
+            TriggerAbsorbTarget(tank);
         }
 
-        public void TriggerRiftAbsorption(TankBrain tank)
+        public void TriggerRiftAbsorption(Component target)
         {
-            TriggerAbsorbTank(tank);
+            TriggerAbsorbTarget(target);
         }
 
-        public void TriggerAbsorbTank(TankBrain tank)
+        public void TriggerAbsorbTarget(Component target)
         {
-            if (m_Triggered || m_IsDestroyed || tank == null || !tank.IsAlive) return;
+            if (m_Triggered || m_IsDestroyed || !EnemyTargetUtility.IsTargetAlive(target)) return;
             m_Triggered = true;
 
-            // 1. Dịch chuyển Tank tới vị trí của Boss
-            if (m_Boss != null && m_Boss.gameObject != null)
-            {
-                IronWasteland.Net.NetTeleport.Move(tank, m_Boss.transform.position);
-            }
+            OnTargetTriggered?.Invoke(this, target);
 
-            // 2. Gây 100% ATK sát thương lên Tank
-            float bossAtk = (m_Boss != null && m_Boss.Stats != null) ? m_Boss.Stats.Attack : 120f;
-            float finalDamage = bossAtk * damageRatio;
-
-            DamageInfo info = new DamageInfo(
-                m_Boss,
-                tank,
-                finalDamage,
-                0f,
-                tank.transform.position,
-                sourceType: DamageSourceType.EnemyAttack);
-
-            tank.TakeDamage(info);
-
-            // 3. Hiệu ứng VFX nổ xoáy khi hút
             if (m_Vfx != null)
             {
                 m_Vfx.TriggerExplosion();
             }
 
-            // 4. Tiêu hủy vết nứt
             DestroyRift();
         }
 
@@ -253,15 +228,15 @@ namespace IronWasteland.Enemies.DeadlandPhantom
                 return null;
             }
 
-            if (IronWasteland.Tanks.TankBrain.NetworkSessionActive)
+            if (TankBrain.NetworkSessionActive)
             {
                 var manager = Unity.Netcode.NetworkManager.Singleton;
                 if (manager == null || !manager.IsServer) return null;
 
                 if (prefab.TryGetComponent(out EnemyBrain enemyPrefab) &&
-                    IronWasteland.Net.NetSpawnService.Instance != null)
+                    Net.NetSpawnService.Instance != null)
                 {
-                    EnemyBrain spawned = IronWasteland.Net.NetSpawnService.Instance.SpawnEnemy(
+                    EnemyBrain spawned = Net.NetSpawnService.Instance.SpawnEnemy(
                         enemyPrefab, transform.position, enemyPrefab.Stats);
                     return spawned != null ? spawned.gameObject : null;
                 }
@@ -277,7 +252,7 @@ namespace IronWasteland.Enemies.DeadlandPhantom
 
             OnRiftDestroyed?.Invoke(this);
 
-            if (IronWasteland.Tanks.TankBrain.NetworkSessionActive &&
+            if (TankBrain.NetworkSessionActive &&
                 TryGetComponent(out Unity.Netcode.NetworkObject netObj) && netObj.IsSpawned)
             {
                 var manager = Unity.Netcode.NetworkManager.Singleton;
@@ -296,34 +271,6 @@ namespace IronWasteland.Enemies.DeadlandPhantom
             {
                 DestroyImmediate(gameObject);
             }
-        }
-
-        private static TankBrain ResolveTank(Collider2D col)
-        {
-            if (col == null) return null;
-
-            if (col.TryGetComponent<ColliderOwnerRef>(out var ownerRef) && ownerRef != null)
-            {
-                if (ownerRef.TryGetOwner<TankBrain>(out var directBrain) && directBrain != null)
-                    return directBrain;
-
-                if (ownerRef.Owner is TankBrain brain)
-                    return brain;
-
-                if (ownerRef.Owner is Component comp)
-                {
-                    var compBrain = comp.GetComponent<TankBrain>() ?? comp.GetComponentInParent<TankBrain>();
-                    if (compBrain != null) return compBrain;
-                }
-
-                if (ownerRef.Owner is GameObject go)
-                {
-                    var goBrain = go.GetComponent<TankBrain>() ?? go.GetComponentInParent<TankBrain>();
-                    if (goBrain != null) return goBrain;
-                }
-            }
-
-            return col.GetComponentInParent<TankBrain>();
         }
 
         private void OnValidate()

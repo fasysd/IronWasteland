@@ -551,7 +551,7 @@ namespace IronWasteland.Enemies.ElementalReaper
         /// <summary>
         /// Kích hoạt càn quét khi Boss lướt Hỏa Tốc: bật hitbox và hoạt ảnh lướt.
         /// </summary>
-        public void ActivateHoaTocDash(Vector2 dashDirection)
+        public HoaTocDashHitbox ActivateHoaTocDash(Vector2 dashDirection)
         {
             PlayHoaTocDashAnimation();
             if (hoaTocDashHitbox != null)
@@ -560,6 +560,7 @@ namespace IronWasteland.Enemies.ElementalReaper
                 float atk = m_OwnerBrain != null ? m_OwnerBrain.Stats.Attack : 250f;
                 hoaTocDashHitbox.Activate(m_OwnerBrain, atk, dashDirection);
             }
+            return hoaTocDashHitbox;
         }
 
         /// <summary>

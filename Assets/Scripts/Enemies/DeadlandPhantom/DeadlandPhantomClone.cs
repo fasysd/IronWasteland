@@ -264,21 +264,47 @@ namespace IronWasteland.Enemies.DeadlandPhantom
 
             if (m_VfxController == null) m_VfxController = GetComponent<BongMaTuDiaVFXController>();
 
-            // 1. Chạy VFX xung kích nếu có
+            // 1. Chạy VFX xung kích + vùng phát hiện làm chậm theo event
             if (m_VfxController != null)
             {
                 m_VfxController.PlaySoulSummonPulse(transform.position);
             }
-            else if (soulSummonPulsePrefab != null)
+            else if (soulSummonPulsePrefab != null && soulSummonPulsePrefab.GetComponent<SoulSummonPulseArea>() == null)
             {
                 Instantiate(soulSummonPulsePrefab, transform.position, Quaternion.identity);
             }
             netState?.BroadcastVfx("SoulSummonPulse", transform.position);
 
-            // 2. Làm chậm Tank
-            TankSlowDebuff.Apply(targetTank, slowRatio, slowDuration);
+            GameObject pulseAreaPrefab = (m_Boss != null && m_Boss.SoulSummonPulsePrefab != null &&
+                                          m_Boss.SoulSummonPulsePrefab.GetComponent<SoulSummonPulseArea>() != null)
+                ? m_Boss.SoulSummonPulsePrefab
+                : (soulSummonPulsePrefab != null && soulSummonPulsePrefab.GetComponent<SoulSummonPulseArea>() != null ? soulSummonPulsePrefab : null);
 
-            // 3. Bắn đạn linh hồn gây projectileDamageRatio * ATK
+            if (pulseAreaPrefab != null)
+            {
+                GameObject pulseObj = Instantiate(pulseAreaPrefab, transform.position, Quaternion.identity);
+                SoulSummonPulseArea area = pulseObj.GetComponent<SoulSummonPulseArea>();
+                if (area != null)
+                {
+                    area.Initialize(this, customSlowRatio: slowRatio, customSlowDuration: slowDuration);
+                    area.OnTargetHit += HandleClonePulseTargetHit;
+                }
+            }
+            else
+            {
+                // Fallback phát hiện qua EnemyTargetUtility nếu prefab không gắn SoulSummonPulseArea
+                float arenaRadius = m_Arena != null ? m_Arena.ArenaRadius : 12f;
+                GameObject fallbackGo = new GameObject("CloneSoulPulseArea_Runtime");
+                fallbackGo.transform.position = transform.position;
+                var col = fallbackGo.AddComponent<CircleCollider2D>();
+                col.isTrigger = true;
+                col.radius = arenaRadius;
+                var area = fallbackGo.AddComponent<SoulSummonPulseArea>();
+                area.Initialize(this, arenaRadius, slowRatio, slowDuration);
+                area.OnTargetHit += HandleClonePulseTargetHit;
+            }
+
+            // 2. Bắn đạn linh hồn gây projectileDamageRatio * ATK (damage xử lý tại event OnTargetHit)
             float bossAtk = (m_Boss != null && m_Boss.Stats != null) ? m_Boss.Stats.Attack : 120f;
             float projDamage = bossAtk * projectileDamageRatio;
 
@@ -293,26 +319,53 @@ namespace IronWasteland.Enemies.DeadlandPhantom
             {
                 float currentAngle = (startAngle + angleStep * i) * Mathf.Deg2Rad;
                 Vector2 dir = new Vector2(Mathf.Cos(currentAngle), Mathf.Sin(currentAngle));
+                DeadlandSoulProjectile spawnedProj = null;
 
                 if (m_VfxController != null)
                 {
-                    m_VfxController.SpawnSoulProjectile(transform.position, targetTank.transform, dir, speed: projectileSpeed, damage: projDamage, owner: this);
+                    spawnedProj = m_VfxController.SpawnSoulProjectile(transform.position, targetTank.transform, dir, speed: projectileSpeed, damage: projDamage, owner: this);
                 }
                 else if (soulProjectilePrefab != null)
                 {
                     GameObject go = Instantiate(soulProjectilePrefab, transform.position, Quaternion.identity);
-                    DeadlandSoulProjectile proj = go.GetComponent<DeadlandSoulProjectile>();
-                    if (proj != null)
+                    spawnedProj = go.GetComponent<DeadlandSoulProjectile>();
+                    if (spawnedProj != null)
                     {
-                        proj.Initialize(targetTank.transform, dir, speed: projectileSpeed, damage: projDamage, owner: this);
+                        spawnedProj.Initialize(targetTank.transform, dir, speed: projectileSpeed, damage: projDamage, owner: this);
                     }
                 }
                 else
                 {
                     Debug.LogWarning($"[DeadlandPhantomClone] soulProjectilePrefab is unassigned and BongMaTuDiaVFXController is missing on '{gameObject.name}'. Cannot spawn soul projectile.");
                 }
+
+                if (spawnedProj != null)
+                {
+                    spawnedProj.OnTargetHit += HandleCloneProjectileHit;
+                }
                 netState?.BroadcastVfx("SoulProjectile", transform.position, 0f, dir, projectileSpeed, 0f);
             }
+        }
+
+        private void HandleClonePulseTargetHit(SoulSummonPulseArea area, Component target)
+        {
+            if (target is TankBrain tank && tank.IsAlive)
+            {
+                TankSlowDebuff.Apply(tank, area != null ? area.SlowRatio : slowRatio, area != null ? area.SlowDuration : slowDuration);
+            }
+        }
+
+        private void HandleCloneProjectileHit(DeadlandSoulProjectile proj, Component target)
+        {
+            if (proj != null)
+            {
+                proj.OnTargetHit -= HandleCloneProjectileHit;
+            }
+            if (!EnemyTargetUtility.IsTargetAlive(target)) return;
+
+            float bossAtk = (m_Boss != null && m_Boss.Stats != null) ? m_Boss.Stats.Attack : 120f;
+            float damage = (proj != null && proj.Damage > 0f) ? proj.Damage : bossAtk * projectileDamageRatio;
+            EnemyTargetUtility.TryDealDamage(this, target, damage, target.transform.position);
         }
 
         #region Rotation

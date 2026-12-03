@@ -120,8 +120,6 @@ namespace IronWasteland.Enemies.Normal
 
 
 
-        private Coroutine m_CastCoroutine;
-
         private LightningChainScanner_TinhLinhSamSetNho m_ActiveScanner;
 
         private readonly Queue<LightningBeam_TinhLinhSamSetNho> m_BeamPool = new Queue<LightningBeam_TinhLinhSamSetNho>();
@@ -216,6 +214,7 @@ namespace IronWasteland.Enemies.Normal
         /// </summary>
         protected override void OnRespawnReset()
         {
+            m_ActiveScanner?.CancelChain();
             isCasting = false;
             currentCooldownTimer = 0f;
             lastChainHitCount = 0;
@@ -246,241 +245,47 @@ namespace IronWasteland.Enemies.Normal
 
 
         public void StartCastSkill()
-
         {
-
             if (isCasting) return;
 
-
-
-            if (m_CastCoroutine != null)
-
+            if (!EnemyTargetUtility.TryResolveTargetComponent(currentTarget, out Component initialTarget, out bool isAlive) || !isAlive)
             {
-
-                StopCoroutine(m_CastCoroutine);
-
+                return;
             }
-
-            m_CastCoroutine = StartCoroutine(ChainLightningRoutine());
-
-        }
-
-
-
-        private IEnumerator ChainLightningRoutine()
-
-        {
 
             isCasting = true;
-
             movementAgent?.Stop();
-
-
-
-            if (!EnemyTargetUtility.TryResolveTargetComponent(currentTarget, out Component initialTarget, out bool isAlive) || !isAlive)
-
-            {
-
-                isCasting = false;
-
-                yield break;
-
-            }
-
-
-
             EnsureScannerInstance();
 
+            if (m_ActiveScanner == null)
+            {
+                isCasting = false;
+                return;
+            }
 
+            m_ActiveScanner.CastChain(
+                transform.position,
+                initialTarget,
+                chainJumpDistance,
+                maxChainTargets,
+                chainJumpDelay,
+                scannerTemplate != null ? scannerTemplate.gameObject : null);
+        }
 
+        private void HandleTargetStruck(LightningChainScanner_TinhLinhSamSetNho scanner, Vector2 fromPos, Component target, int chainIndex)
+        {
+            if (!EnemyTargetUtility.IsTargetAlive(target)) return;
+
+            SpawnBeam(fromPos, target.transform.position);
             float damage = (Stats != null ? Stats.Attack : 10f) * damageMultiplier;
-
-            var hitTanks = new HashSet<Component>();
-
-            var chainQueue = new Queue<Component>();
-
-
-
-            // 1. Tấn công mục tiêu ban đầu
-
-            Vector2 enemyPos = transform.position;
-
-            Vector2 targetPos = initialTarget.transform.position;
-
-
-
-            SpawnBeam(enemyPos, targetPos);
-
-            DealDamageToTarget(initialTarget, damage);
-
-
-
-            hitTanks.Add(initialTarget);
-
-            chainQueue.Enqueue(initialTarget);
-
-
-
-                        // 2. Lan truyền sấm sét sang các mục tiêu đứng gần (GDD: tối đa 2 mục tiêu)
-
-            int chainedCount = 0;
-
-            var nearbyBuffer = new HashSet<Component>();
-
-            var sortedNeighbors = new List<Component>();
-
-
-
-            while (chainQueue.Count > 0 && chainedCount < maxChainTargets)
-
-            {
-
-                Component currentSource = chainQueue.Dequeue();
-
-                if (currentSource == null) continue;
-
-
-
-                Vector2 sourcePos = currentSource.transform.position;
-
-
-
-                // Định vị scanner tại tâm của mục tiêu đang truyền sét và quét qua 100% ColliderOwnerRef
-
-                if (m_ActiveScanner != null)
-
-                {
-
-                    bool scannerWasActive = m_ActiveScanner.gameObject.activeSelf;
-
-                    m_ActiveScanner.PositionAt(sourcePos, chainJumpDistance);
-
-                    // Ghost: client chỉ thấy vòng quét khi host bật nó lần đầu trong đợt phóng này.
-                    if (!scannerWasActive && scannerTemplate != null)
-                        NetVisualSpawn.Follow(scannerTemplate.gameObject, m_ActiveScanner.gameObject);
-
-
-
-                    // Chờ một khoảng rất ngắn nếu cần đồng bộ physics
-
-                    yield return new WaitForFixedUpdate();
-
-
-
-                    nearbyBuffer.Clear();
-
-                    m_ActiveScanner.CollectNearbyTargets(nearbyBuffer);
-
-
-
-                    // Lọc các mục tiêu còn sống và chưa từng bị giật sét
-
-                    sortedNeighbors.Clear();
-
-                    foreach (Component neighbor in nearbyBuffer)
-
-                    {
-
-                        if (EnemyTargetUtility.IsTargetAlive(neighbor) && !hitTanks.Contains(neighbor))
-
-                        {
-
-                            sortedNeighbors.Add(neighbor);
-
-                        }
-
-                    }
-
-
-
-                    // Sắp xếp ưu tiên các mục tiêu ở gần nguồn sét trước
-
-                    sortedNeighbors.Sort((a, b) =>
-
-                    {
-
-                        float d1 = Vector2.Distance(sourcePos, a.transform.position);
-
-                        float d2 = Vector2.Distance(sourcePos, b.transform.position);
-
-                        return d1.CompareTo(d2);
-
-                    });
-
-
-
-                    // Truyền sét tới từng mục tiêu lân cận
-
-                    for (int i = 0; i < sortedNeighbors.Count; i++)
-
-                    {
-
-                        Component nextTarget = sortedNeighbors[i];
-
-                        if (!EnemyTargetUtility.IsTargetAlive(nextTarget) || hitTanks.Contains(nextTarget))
-
-                        {
-
-                            continue;
-
-                        }
-
-
-
-                        hitTanks.Add(nextTarget);
-
-
-
-                        Vector2 nextPos = nextTarget.transform.position;
-
-                        SpawnBeam(sourcePos, nextPos);
-
-                        DealDamageToTarget(nextTarget, damage);
-
-
-
-                        chainQueue.Enqueue(nextTarget);
-
-                        chainedCount++;
-
-                        if (chainedCount >= maxChainTargets) break;
-
-
-
-                        if (chainJumpDelay > 0f)
-
-                        {
-
-                            yield return new WaitForSeconds(chainJumpDelay);
-
-                        }
-
-                    }
-
-                }
-
-            }
-
-
-
-            if (m_ActiveScanner != null)
-
-            {
-
-                m_ActiveScanner.Deactivate();
-
-                NetVisualSpawn.End(m_ActiveScanner.gameObject);
-
-            }
-
-
-
-            lastChainHitCount = hitTanks.Count;
-
+            DealDamageToTarget(target, damage);
+        }
+
+        private void HandleChainFinished(LightningChainScanner_TinhLinhSamSetNho scanner, int totalHitCount)
+        {
+            lastChainHitCount = totalHitCount;
             currentCooldownTimer = skillCooldown;
-
             isCasting = false;
-
         }
 
 
@@ -559,6 +364,12 @@ namespace IronWasteland.Enemies.Normal
 
                 m_ActiveScanner.gameObject.SetActive(false);
 
+            }
+
+            if (m_ActiveScanner != null)
+            {
+                m_ActiveScanner.OnTargetStruck += HandleTargetStruck;
+                m_ActiveScanner.OnChainFinished += HandleChainFinished;
             }
 
         }
@@ -693,57 +504,25 @@ namespace IronWasteland.Enemies.Normal
 
 
         protected override void OnDeath()
-
         {
-
-            if (m_CastCoroutine != null)
-
-            {
-
-                StopCoroutine(m_CastCoroutine);
-
-                m_CastCoroutine = null;
-
-            }
-
-
-
-            if (m_ActiveScanner != null)
-
-            {
-
-                m_ActiveScanner.Deactivate();
-
-                NetVisualSpawn.End(m_ActiveScanner.gameObject);
-
-            }
-
-
-
+            m_ActiveScanner?.CancelChain();
+            isCasting = false;
             base.OnDeath();
-
         }
 
-
-
         private void OnDisable()
-
         {
-
-            if (m_CastCoroutine != null)
-
-            {
-
-                StopCoroutine(m_CastCoroutine);
-
-                m_CastCoroutine = null;
-
-            }
-
-
-
+            m_ActiveScanner?.CancelChain();
             isCasting = false;
+        }
 
+        protected virtual void OnDestroy()
+        {
+            if (m_ActiveScanner != null)
+            {
+                m_ActiveScanner.OnTargetStruck -= HandleTargetStruck;
+                m_ActiveScanner.OnChainFinished -= HandleChainFinished;
+            }
         }
 
 
