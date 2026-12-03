@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: Stage_2_4
   m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Stages.StageDefinition
   stageCode: 2-4
-  stageName: "Phi Thuy\u1EC1n Hai M\u1EB7t"
-  winConditionDescription: "Ph\xe1 h\u1ee7y Boss H\u1eafc Nguy\u1ec7t"
+  stageName: "Phi Thuy\u1EC1n Hai M\u1EB7t & Ph\xE1o \u0110\xE0i Hira"
+  winConditionDescription: "L\u1EA7n l\u01B0\u1EE3t \u0111\xE1nh b\u1EA1i T\u1EED
+    Th\u1EA7n Nguy\xEAn T\u1ED1 v\xE0 The2Face"
   rewardGems: 90
   rewardAccessoryCount: 2
   guaranteeAccessories: 0

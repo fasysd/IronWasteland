@@ -56,6 +56,17 @@ namespace IronWasteland.Enemies.Normal
             }
         }
 
+        /// <summary>
+        /// Quái tái dùng từ pool: cờ đang cast còn sót sẽ khiến con mới không bao giờ cast lại
+        /// và đứng yên (OnBrainTick đứng về phía skill), nên xoá sạch khi tái sinh.
+        /// </summary>
+        protected override void OnRespawnReset()
+        {
+            isCastingSkill = false;
+            currentCooldownTimer = 0f;
+            skill?.CancelSkill();
+        }
+
         protected override bool OnTickTimers(float deltaTime)
         {
             if (currentCooldownTimer > 0f)

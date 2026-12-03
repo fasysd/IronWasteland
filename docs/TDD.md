@@ -16,9 +16,9 @@
 | :--- | :--- | :--- |
 | `IronWasteland.UiModels` | `Assets/Scripts/UI/Models/` | Pure C# ViewModels (`noEngineReferences: true`), test độc lập không cần Unity runtime. |
 | `IronWasteland.NetModels` | `Assets/Scripts/Net/Models/` | Pure C# LAN room/protocol models (`noEngineReferences: true`). |
-| `IronWasteland.Tests.EditMode` | `Assets/Tests/EditMode/` | 14 bộ EditMode tests cho Models, Contracts và Scene/UI wiring. |
+| `IronWasteland.Tests.EditMode` | `Assets/Tests/EditMode/` | 18 bộ EditMode tests cho Models, Contracts, Scene/UI wiring, dữ liệu 9 ải (`StageMissionSpecTests`), độ phủ glyph UI (`UiFontCoverageTests`) và reset quái tái sinh từ pool (`KySinhThienThachResetTests`, `EnemyPoolResetTests`). |
 | `Assembly-CSharp` | `Assets/Scripts/` | Toàn bộ gameplay runtime (Core, Tanks, Enemies, Stages, Net, Save, Audio, UI). |
-| `Assembly-CSharp-Editor` | `Assets/Editor/`, `Assets/Scripts/Editor/` | Các `*Builder.cs`, `UITheme.cs`, `StageDataValidator.cs`, `NetBuildRunner.cs`, `TuThanNguyenToSetupEditor.cs`. |
+| `Assembly-CSharp-Editor` | `Assets/Editor/`, `Assets/Scripts/Editor/` | Các `*Builder.cs`, `UITheme.cs`, `StageDataValidator.cs`, `StageQAAudit.cs`, `StageMissionAuthoring.cs`, `NetBuildRunner.cs`, `TuThanNguyenToSetupEditor.cs`. |
 
 ---
 
@@ -90,7 +90,7 @@
 ### 6.1. Stage Coordination (`Assets/Scripts/Stages/`)
 - `StageDefinition` (`ScriptableObject`): Metadata màn chơi, `rewardGems`, `rewardAccessoryCount`, `guaranteeAccessories`, `rewardAccessoryPool`, `nextStageCode`.
 - `StageDirector`: Điều phối runtime chính của 9 ải (`StageObjectiveSpec`: `Eliminate`, `Survive`, `DestroyTargets`, `Escort`, `Radar`; đồng bộ `CoopMode` xuống `EnemySpawner`).
-- `EnemySpawner` + `WaveTimeline`: Chạy wave theo thời gian, `RadarStation` (`EnemyWave.StartRadar`) hoặc `StageWaveGate`.
+- `EnemySpawner` + `WaveTimeline`: Chạy wave theo thời gian, `RadarStation` (`EnemyWave.StartRadar`), `StageWaveGate`, hoặc `EnemyWave.StartAfterTargetDestroyed` (đợt sau chỉ nổ khi mục tiêu có `targetId` tương ứng bị phá; khi đó `StartTime` là số giây chờ sau lúc mục tiêu chết). Với đợt chờ radar, `StartTime` cũng là số giây chờ **sau khi trạm được kích hoạt**, không phải mốc tuyệt đối tính từ đầu màn — nhờ vậy các đợt phục kích của 1-3 bám theo lúc xe Mones lăn bánh.
 - `StageBounds`: Auto-bootstrap qua `RuntimeInitializeOnLoadMethod`, clamp Tank & Camera theo `Background` `SpriteRenderer` (hỗ trợ `SetOverrideBounds` cho sub-arena).
 - *Lưu ý:* `StageManager.cs` là controller đời cũ vẫn còn tồn tại song song với `StageDirector.cs`.
 
@@ -119,6 +119,7 @@
 
 - **Audio (`Assets/Scripts/Audio/`):** `AudioManager` (`DontDestroyOnLoad`, pool `12` `AudioSource`) + `SfxLibrary` (`13` `SfxCategory`) + các hook decoupled (`StageSfxHooks`, `EnemySfxHooks`, `TankSfxHooks`).
 - **Editor Builders (`Assets/Editor/`):** Toàn bộ UI scenes được dựng bằng script (`*Builder.cs` + `UITheme.cs` chuẩn `1920x1080`) và kiểm tra bằng `StageDataValidator.ValidateAll`.
+- **Stage mission authoring (`Assets/Editor/StageMissionAuthoring.cs`):** Dựng dữ liệu 9 ải theo `docs/ManChoi.md` (đợt quái, mục tiêu, xe hộ tống, tên ải/điều kiện thắng) trực tiếp vào scene; menu `Iron Wasteland/Stages/…`, chạy lại nhiều lần vẫn cho cùng kết quả. `StageQAAudit` đọc lại dữ liệu đó để chấm PASS/FAIL từng ải.
 
 ---
 

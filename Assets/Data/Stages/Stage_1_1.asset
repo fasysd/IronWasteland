@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Stages.StageDefinition
   stageCode: 1-1
   stageName: "S\u01B0\u01A1ng M\xF9 T\xEDm"
-  winConditionDescription: "Ti\xeau di\u1ec7t 40 qu\xe1i"
+  winConditionDescription: "Ti\xEAu di\u1EC7t 40 qu\xE1i v\u1EADt"
   rewardGems: 20
   rewardAccessoryCount: 1
   guaranteeAccessories: 0

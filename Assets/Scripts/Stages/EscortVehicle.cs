@@ -1,27 +1,27 @@
 using System.Collections.Generic;
-using UnityEngine;
-using IronWasteland.Enemies;
+using IronWasteland.Core;
 using IronWasteland.Tanks;
 using Unity.Netcode;
+using UnityEngine;
 
 namespace IronWasteland.Stages
 {
     /// <summary>
     /// Xe ho tong (Xe Tu Binh Mones o man 1-3, Xe Pha Thanh o man 2-3).
     ///
-    /// Nhiem vu: tu chay theo lo trinh, bao tien do ve StageDirector, va co the bi quai pha.
-    /// Vi AI cua quai trong du an chi nham vao TankBrain, xe nay tu quet quai xung quanh
-    /// va tu tru mau de mo phong "bi tan cong" - neu khong xe se khong bao gio chet
-    /// va objective ho tong khong con y nghia.
+    /// Ke thua <see cref="TankBrain"/> de quai trong du an co the tu nham muc tieu,
+    /// va cham va gay sat thuong truc tiep qua Collider2D + <see cref="ColliderOwnerRef"/>
+    /// tren layer Tank, dong thoi van nhan duoc hoi mau / khien tu dong doi.
     ///
     /// Cach dung trong scene:
-    ///   1. Tao GameObject + component nay (+ SpriteRenderer de nhin thay).
+    ///   1. Tao GameObject tren layer Tank + component nay (+ SpriteRenderer, BoxCollider2D,
+    ///      Rigidbody2D Kinematic, ColliderOwnerRef tro owner ve EscortVehicle).
     ///   2. Keo cac waypoint vao list (toa do world, di tu phan tu 0).
     ///   3. Gan Director (hoac de trong - tu tim StageDirector trong scene).
     ///   4. Trong StageDefinition: objectives = Escort, Count = so met can di, TargetId = escortId.
     /// </summary>
     [DisallowMultipleComponent]
-    public class EscortVehicle : MonoBehaviour
+    public class EscortVehicle : TankBrain
     {
         [Header("Dinh danh")]
         [Tooltip("Trung voi ObjectiveSpec.TargetId cua objective Escort, vi du: mones / ram.")]
@@ -40,14 +40,6 @@ namespace IronWasteland.Stages
 
         [Header("Sinh menh")]
         [SerializeField] private float maxHealth = 2000f;
-        [SerializeField] private float currentHealth = 2000f;
-
-        [Header("Bi quai tan cong")]
-        [Tooltip("Ban kinh quet quai de tru mau (mo phong quai danh vao xe).")]
-        [SerializeField] private float enemyDamageRadius = 1.6f;
-        [SerializeField] private float enemyDamageInterval = 1f;
-        [Tooltip("He so nhan vao Attack cua quai moi lan tru mau. 0.1 = 8 quai quanh xe tru ~120 HP/giay.")]
-        [SerializeField] private float enemyDamageScale = 0.1f;
 
         [Header("Buff dong doi")]
         [Tooltip("Tank o trong ban kinh nay thi xe chay nhanh hon (GDD: +20%).")]
@@ -61,7 +53,6 @@ namespace IronWasteland.Stages
         private float m_Travelled;
         private float m_PathLength;
         private int m_NextWaypoint;
-        private float m_DamageTimer;
         private float m_ReportTimer;
         private bool m_Destroyed;
         private bool m_Arrived;
@@ -70,9 +61,13 @@ namespace IronWasteland.Stages
         public string EscortId => escortId;
         public string DisplayName => displayName;
         public IReadOnlyList<Vector2> Waypoints => waypoints;
-        public float Health01 => maxHealth > 0f ? Mathf.Clamp01(currentHealth / maxHealth) : 0f;
+        public float MaxHealth => Stats != null && Stats.MaxHealth > 0f ? Stats.MaxHealth : maxHealth;
+        public float Health01 => MaxHealth > 0f ? Mathf.Clamp01(CurrentHealth / MaxHealth) : 0f;
         public float Travelled => m_Travelled;
         public bool IsDestroyed => m_Destroyed;
+
+        public override bool IsPlayerTank => false;
+        public override bool IsTargetableByEnemy => IsAlive && !m_Destroyed && !IsWaitingForRadar && !m_Arrived;
 
         /// <summary>Xe da di het lo trinh: tu day khong con bi quai pha nua.</summary>
         public bool HasArrived => m_Arrived;
@@ -84,11 +79,66 @@ namespace IronWasteland.Stages
             IsWaitingForRadar ? "CHỜ RADAR 1" :
             IsWaitingForPlayer ? "CHỜ TANK ÁP SÁT" : "ĐANG HỘ TỐNG";
 
-        private void Awake()
+        protected override void Awake()
         {
-            if (currentHealth <= 0f) currentHealth = maxHealth;
+            // Xe ho tong mien nhiem CC (khong bi choang/troi/lam cham kẹt lo trinh)
+            // va tu lai theo waypoint thay vi nhan input nguoi choi.
+            IsCrowdControlImmune = true;
+            IsLocallyControlled = false;
+
+            float safeMaxHealth = Mathf.Max(1f, maxHealth);
+            SetBaseStats(new TankStats
+            {
+                MaxHealth = safeMaxHealth,
+                MaxEnergy = 0f,
+                Defense = 0f,
+                MoveSpeed = speed * 100f
+            });
+
+            base.Awake();
+
+            if (CurrentHealth <= 0f || CurrentHealth > safeMaxHealth)
+            {
+                SetHealth(safeMaxHealth);
+            }
+
+            EnsureCombatCollider();
+
             if (director == null) director = FindAnyObjectByType<StageDirector>();
             m_PathLength = ComputePathLength();
+        }
+
+        private void EnsureCombatCollider()
+        {
+            int tankLayer = LayerMask.NameToLayer("Tank");
+            if (tankLayer >= 0 && gameObject.layer != tankLayer)
+            {
+                gameObject.layer = tankLayer;
+            }
+
+            Rigidbody2D rb = GetComponent<Rigidbody2D>();
+            if (rb == null) rb = gameObject.AddComponent<Rigidbody2D>();
+            // Dynamic + FreezeAll: khong bao gio bi quai/tank day lech lo trinh,
+            // nhung van kich hoat OnTriggerEnter2D voi moi hitbox/dan Kinematic cua quai.
+            rb.bodyType = RigidbodyType2D.Dynamic;
+            rb.gravityScale = 0f;
+            rb.constraints = RigidbodyConstraints2D.FreezeAll;
+
+            Collider2D col = GetComponent<Collider2D>();
+            if (col == null)
+            {
+                BoxCollider2D box = gameObject.AddComponent<BoxCollider2D>();
+                box.isTrigger = false;
+                SpriteRenderer sr = GetComponent<SpriteRenderer>();
+                if (sr != null && sr.sprite != null)
+                {
+                    box.size = sr.sprite.bounds.size;
+                }
+            }
+
+            ColliderOwnerRef ownerRef = GetComponent<ColliderOwnerRef>();
+            if (ownerRef == null) ownerRef = gameObject.AddComponent<ColliderOwnerRef>();
+            ownerRef.SetOwner(this);
         }
 
         /// <summary>Tong do dai lo trinh - dung de chot tien do khi xe toi dich.</summary>
@@ -106,14 +156,15 @@ namespace IronWasteland.Stages
             ReportProgress(force: true);
         }
 
-        private void Update()
+        protected override void Update()
         {
+            base.Update();
+
             if (m_Destroyed || IsWaitingForRadar) return;
 
             float playerDistance = DistanceToNearestPlayer();
             IsWaitingForPlayer = !m_Arrived && maxPlayerDistance > 0f && playerDistance > maxPlayerDistance;
             if (!IsWaitingForPlayer) TickMovement(playerDistance);
-            TickEnemyDamage();
             TickProgressReport();
         }
 
@@ -159,7 +210,7 @@ namespace IronWasteland.Stages
 
         private float DistanceToNearestPlayer()
         {
-            if (maxPlayerDistance > 0f && TankBrain.NetworkSessionActive && NetworkManager.Singleton.IsServer)
+            if (maxPlayerDistance > 0f && NetworkSessionActive && NetworkManager.Singleton.IsServer)
             {
                 float nearest = float.PositiveInfinity;
                 foreach (NetworkClient client in NetworkManager.Singleton.ConnectedClientsList)
@@ -180,28 +231,6 @@ namespace IronWasteland.Stages
             return m_Tank != null ? Vector2.Distance(transform.position, m_Tank.position) : float.PositiveInfinity;
         }
 
-        private void TickEnemyDamage()
-        {
-            // Da toi dich thi khong con bi tan cong nua (nhiem vu ho tong da xong).
-            if (m_Arrived) return;
-
-            m_DamageTimer += Time.deltaTime;
-            if (m_DamageTimer < enemyDamageInterval) return;
-            m_DamageTimer = 0f;
-
-            EnemyBrain[] enemies = FindObjectsByType<EnemyBrain>(FindObjectsInactive.Exclude);
-            float damage = 0f;
-            for (int i = 0; i < enemies.Length; i++)
-            {
-                EnemyBrain enemy = enemies[i];
-                if (enemy == null || !enemy.IsAlive) continue;
-                if (Vector2.Distance(enemy.transform.position, transform.position) > enemyDamageRadius) continue;
-                damage += (enemy.Stats != null ? enemy.Stats.Attack : 10f) * enemyDamageScale;
-            }
-
-            if (damage > 0f) TakeDamage(damage);
-        }
-
         private void TickProgressReport()
         {
             m_ReportTimer += Time.deltaTime;
@@ -216,22 +245,31 @@ namespace IronWasteland.Stages
             director.ReportEscortProgress(escortId, m_Travelled);
         }
 
-        /// <summary>Quai hoac vat the khac gay sat thuong len xe.</summary>
-        public void TakeDamage(float amount)
+        /// <summary>Quai hoac vat the khac gay sat thuong len xe qua he thong TankBrain.</summary>
+        public override void TakeDamage(DamageInfo info)
         {
-            if (m_Destroyed || amount <= 0f) return;
+            if (m_Destroyed || IsWaitingForRadar || m_Arrived) return;
 
-            currentHealth -= amount;
-            if (logEvents) Debug.Log($"[EscortVehicle] {escortId} -{amount:0} HP con {Mathf.Max(0f, currentHealth):0}/{maxHealth:0}");
+            float healthBefore = CurrentHealth;
+            base.TakeDamage(info);
 
-            if (currentHealth <= 0f)
+            float lost = healthBefore - CurrentHealth;
+            if (logEvents && lost > 0.01f)
             {
-                currentHealth = 0f;
-                m_Destroyed = true;
-                if (director != null) director.ReportEscortDestroyed(escortId);
-                if (logEvents) Debug.Log($"[EscortVehicle] {escortId} bi pha huy.");
-                gameObject.SetActive(false);
+                Debug.Log($"[EscortVehicle] {escortId} -{lost:0} HP con {Mathf.Max(0f, CurrentHealth):0}/{MaxHealth:0}");
             }
+        }
+
+        protected override void Die()
+        {
+            if (m_Destroyed) return;
+
+            m_Destroyed = true;
+            base.Die();
+
+            if (director != null) director.ReportEscortDestroyed(escortId);
+            if (logEvents) Debug.Log($"[EscortVehicle] {escortId} bi pha huy.");
+            gameObject.SetActive(false);
         }
 
 #if UNITY_EDITOR
@@ -240,9 +278,6 @@ namespace IronWasteland.Stages
             Gizmos.color = new Color(0.3f, 0.85f, 1f, 0.9f);
             for (int i = 0; i < waypoints.Count - 1; i++) Gizmos.DrawLine(waypoints[i], waypoints[i + 1]);
             for (int i = 0; i < waypoints.Count; i++) Gizmos.DrawWireSphere(waypoints[i], 0.25f);
-
-            Gizmos.color = new Color(1f, 0.4f, 0.4f, 0.4f);
-            Gizmos.DrawWireSphere(transform.position, enemyDamageRadius);
 
             Gizmos.color = new Color(0.3f, 1f, 0.5f, 0.25f);
             Gizmos.DrawWireSphere(transform.position, tankBonusRadius);

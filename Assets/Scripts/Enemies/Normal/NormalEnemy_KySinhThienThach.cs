@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using IronWasteland.Core;
+using IronWasteland.Enemies.Navigation;
 using IronWasteland.Tanks;
 using UnityEngine;
 
@@ -46,6 +47,53 @@ namespace IronWasteland.Enemies.Normal
         public float Lifespan { get => lifespan; set => lifespan = value; }
 
         public float CurrentLifespanTimer => currentLifespanTimer;
+
+        /// <summary>
+        /// Quái được tái dùng từ pool của EnemySpawner, nên mỗi lần tái sinh phải xoá sạch
+        /// trạng thái tự nổ của lần sống trước. Không xoá thì cờ isCastingSkill/isInvulnerable
+        /// còn nguyên, model vẫn bị ẩn và con quái đứng yên bất tử giữa sân, khiến đợt quái
+        /// không bao giờ sạch (cửa wave kẹt theo).
+        /// </summary>
+        protected override void OnRespawnReset()
+        {
+            // Dọn trạng thái của lần sống trước (EnemyBrain.Initialize gọi hook này ở đầu).
+            ResetDetonationState();
+        }
+
+        private void ResetDetonationState()
+        {
+            isCastingSkill = false;
+            isInvulnerable = false;
+            hasDetonated = false;
+            currentLifespanTimer = 0f;
+            ClearSlowDebuffs();
+
+            if (skill != null)
+            {
+                skill.CancelCast();
+            }
+
+            // Model/movementAgent có thể chưa được gán nếu Initialize chạy trước Awake (test, spawn lạnh).
+            EnemyModel targetModel = Model != null ? Model : GetComponentInChildren<EnemyModel>(true);
+            if (targetModel != null)
+            {
+                targetModel.gameObject.SetActive(true);
+
+                // StartDetonation tắt collider thân để không ăn đạn trong lúc lao vào tự nổ;
+                // quên bật lại thì con tái sinh từ pool không thể bị bắn trúng nữa.
+                targetModel.BodyCollider.enabled = true;
+            }
+
+            if (movementAgent == null)
+            {
+                movementAgent = GetComponent<EnemyMovementAgent>();
+            }
+
+            if (movementAgent != null)
+            {
+                movementAgent.enabled = true;
+            }
+        }
 
 
 
@@ -192,6 +240,11 @@ namespace IronWasteland.Enemies.Normal
         private void HandleSkillTargetFound(Skill_KySinhThienThach sender, IReadOnlyList<Component> targets)
         {
             hasDetonated = true;
+
+            // Kỹ năng đã nổ xong: hạ cờ "đang thi triển" ngay tại đây thay vì đợi
+            // OnSkillFinished. Nếu object bị trả về pool (SetActive(false)) trong lúc
+            // coroutine của Skill còn chạy, coroutine bị huỷ và cờ sẽ kẹt lại vĩnh viễn.
+            isCastingSkill = false;
 
             float damage = Stats != null ? Stats.Attack : 10f;
 

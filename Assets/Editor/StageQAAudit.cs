@@ -45,12 +45,12 @@ public static class StageQAAudit
             string next = so.FindProperty("nextStageCode").stringValue;
             int gems = so.FindProperty("rewardGems").intValue;
 
-            int objCount = so.FindProperty("objectives").arraySize;
-
             WaveStats waves = ReadWavesFromScene(scenePath);
 
+            int objCount = waves.ObjectiveCount;
             bool objOk = objCount > 0;
-            bool waveOk = waves.WaveCount > 0 && waves.BadSpawns == 0;
+            // Ai boss-only (2-5) khong co dot quai mo man nhung van phai co muc tieu ha boss.
+            bool waveOk = waves.BadSpawns == 0 && (waves.WaveCount > 0 || waves.BossObjectives > 0);
             bool sceneOk = File.ReadAllText(scenePath).Contains(AssetDatabase.AssetPathToGUID(assetPath));
 
             string status = objOk && waveOk && sceneOk ? "PASS" : "FAIL";
@@ -80,6 +80,8 @@ public static class StageQAAudit
         public int WaveCount;
         public int SpawnTotal;
         public int BadSpawns;
+        public int ObjectiveCount;
+        public int BossObjectives;
     }
 
     /// <summary>Mo scene additive, dem wave cua EnemySpawner trong scene roi dong lai.</summary>
@@ -118,6 +120,23 @@ public static class StageQAAudit
                         stats.SpawnTotal++;
                         if (wave.Spawns[e] == null || wave.Spawns[e].Enemy == null) stats.BadSpawns++;
                     }
+                }
+            }
+            StageDirector[] directors = Object.FindObjectsByType<StageDirector>(FindObjectsInactive.Include);
+            for (int d = 0; d < directors.Length; d++)
+            {
+                StageDirector director = directors[d];
+                if (director == null || director.gameObject.scene != scene) continue;
+
+                IReadOnlyList<StageObjectiveSpec> specs = director.ObjectiveSpecs;
+                if (specs == null) continue;
+
+                stats.ObjectiveCount += specs.Count;
+                for (int i = 0; i < specs.Count; i++)
+                {
+                    StageObjectiveSpec spec = specs[i];
+                    if (spec != null && spec.Type == StageObjectiveType.DestroyTargets && spec.TargetId == "boss")
+                        stats.BossObjectives++;
                 }
             }
         }

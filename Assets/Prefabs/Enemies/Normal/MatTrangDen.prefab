@@ -315,7 +315,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Enemies.Normal.Skill_MatTrangDen
   auraDuration: 2
   tickInterval: 0.5
-  auraRadius: 2.5
   tankLayer:
     serializedVersion: 2
     m_Bits: 64
@@ -416,7 +415,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &5754795644133279903
 Transform:
   m_ObjectHideFlags: 0
@@ -449,10 +448,10 @@ MonoBehaviour:
   model: {fileID: 3544012859745960153}
   displayName: MatTrangDen
   stats:
-    Attack: 15
-    Defense: 50
-    MaxHealth: 260
-    MoveSpeed: 200
+    Attack: 11
+    Defense: 10
+    MaxHealth: 80
+    MoveSpeed: 375
   currentHealth: 0
   radiusA: 2
   radiusB: 2.5
@@ -539,7 +538,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3844526281
+  GlobalObjectIdHash: 586703927
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0

@@ -13,8 +13,9 @@ MonoBehaviour:
   m_Name: Stage_1_4
   m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Stages.StageDefinition
   stageCode: 1-4
-  stageName: "V\xF2ng Xoay Kh\xF4ng Gian"
-  winConditionDescription: "Ph\xe1 3 l\xf5i n\u0103ng l\u01b0\u1ee3ng"
+  stageName: "V\xF2ng Xo\xE1y Kh\xF4ng Gian"
+  winConditionDescription: "L\u1EA7n l\u01B0\u1EE3t \u0111\xE1nh b\u1EA1i B\xF3ng
+    Ma T\u1EED \u0110\u1ECBa v\xE0 SeauBearus"
   rewardGems: 60
   rewardAccessoryCount: 3
   guaranteeAccessories: 0

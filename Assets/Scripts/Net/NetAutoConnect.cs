@@ -279,7 +279,7 @@ namespace IronWasteland.Net
                 for (int i = 0; i < tanks.Length; i++)
                 {
                     var tank = tanks[i];
-                    if (tank != null && tank.IsAlive) tank.SetHealth(tank.Stats.MaxHealth);
+                    if (tank != null && tank.IsPlayerTank && tank.IsAlive) tank.SetHealth(tank.Stats.MaxHealth);
                 }
 
                 yield return wait;
@@ -757,7 +757,7 @@ namespace IronWasteland.Net
                 TankBrain[] tanks = FindObjectsByType<TankBrain>(FindObjectsInactive.Exclude);
                 for (int i = 0; i < tanks.Length; i++)
                 {
-                    if (tanks[i] == null || !tanks[i].IsAlive) continue;
+                    if (tanks[i] == null || !tanks[i].IsPlayerTank || !tanks[i].IsAlive) continue;
                     tanks[i].SetHealth(tanks[i].Stats.MaxHealth);
                     tanks[i].SetEnergy(tanks[i].Stats.MaxEnergy);
                 }

@@ -37,15 +37,26 @@ namespace IronWasteland.Stages
         [Tooltip("Tên hiển thị trong log/HUD, ví dụ W1, Đợt 2...")]
         public string Label = "Wave";
 
-        [Tooltip("Giây thứ mấy kể từ lúc màn bắt đầu thì đợt thường xuất hiện.")]
+        [Tooltip("Giây thứ mấy kể từ lúc màn bắt đầu thì đợt thường xuất hiện. Với đợt chờ radar hoặc chờ mục tiêu, đây là số giây chờ SAU mốc đó.")]
         [Min(0f)]
         public float StartTime;
 
-        [Tooltip("Nếu có, đợt này bắt đầu khi tank bắt đầu bật radar được gán.")]
+        [Tooltip("Nếu có, đợt này chỉ nổ sau khi trạm radar được gán đã kích hoạt; StartTime là số giây chờ tính từ lúc trạm bật.")]
         public RadarStation StartRadar;
+
+        [Tooltip("Nếu đặt tên, đợt này chỉ nổ SAU KHI vật thể mục tiêu có id đó bị phá (xem DestructibleTarget). Khi dùng field này, StartTime là số giây CHỜ sau lúc mục tiêu bị phá, không phải mốc tuyệt đối.")]
+        public string StartAfterTargetDestroyed = string.Empty;
 
         [Tooltip("Các nhóm quái của đợt.")]
         public List<EnemyWaveSpawn> Spawns = new List<EnemyWaveSpawn>();
+
+        [Tooltip("Số quái ra mỗi cụm. 0 = ra cả đợt cùng lúc (kiểu cũ). Dùng để sân không bị dội.")]
+        [Min(0)]
+        public int ClusterSize = 5;
+
+        [Tooltip("Giây giữa hai cụm. Cụm sau chỉ ra khi đủ giãn cách và chưa chạm trần quái sống.")]
+        [Min(0f)]
+        public float ClusterInterval = 4f;
 
         /// <summary>Tổng số quái của đợt (cộng Count các nhóm).</summary>
         public int TotalCount

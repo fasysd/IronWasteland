@@ -271,9 +271,9 @@ MonoBehaviour:
   model: {fileID: 8227576074421998604}
   displayName: NamDocGaiThach
   stats:
-    Attack: 110
-    Defense: 25
-    MaxHealth: 380
+    Attack: 82
+    Defense: 8
+    MaxHealth: 115
     MoveSpeed: 0
   currentHealth: 0
   anchorPointD: {x: 0, y: 0}

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Stages.StageDefinition
   stageCode: 1-2
   stageName: "Hang \u0110\xE1 Gai"
-  winConditionDescription: "Ti\xeau di\u1ec7t 40 qu\xe1i & 1 Boss"
+  winConditionDescription: "Sinh t\u1ED3n trong 100 gi\xE2y"
   rewardGems: 30
   rewardAccessoryCount: 1
   guaranteeAccessories: 0

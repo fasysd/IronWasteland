@@ -57,10 +57,10 @@ MonoBehaviour:
   model: {fileID: 4747381535021143275}
   displayName: TinhLinhSamSetNho
   stats:
-    Attack: 170
-    Defense: 10
-    MaxHealth: 260
-    MoveSpeed: 450
+    Attack: 127
+    Defense: 3
+    MaxHealth: 78
+    MoveSpeed: 338
   currentHealth: 0
   anchorPointD: {x: 0, y: 0}
   autoSetAnchorDFromSpawnPosition: 1

@@ -55,10 +55,10 @@ MonoBehaviour:
   model: {fileID: 6394706134186681563}
   displayName: KIenLuaKhongLo
   stats:
-    Attack: 130
-    Defense: 30
-    MaxHealth: 420
-    MoveSpeed: 550
+    Attack: 97
+    Defense: 9
+    MaxHealth: 130
+    MoveSpeed: 412
   currentHealth: 0
   radiusA: 2
   radiusB: 2

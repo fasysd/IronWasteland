@@ -121,6 +121,17 @@ namespace IronWasteland.Enemies.Normal
             }
         }
 
+        /// <summary>
+        /// Quái tái dùng từ pool: xoá cờ cast/cooldown và trả độ mờ về trạng thái ẩn ban đầu,
+        /// nếu không con mới có thể đứng yên vì tưởng vẫn đang thi triển kỹ năng.
+        /// </summary>
+        protected override void OnRespawnReset()
+        {
+            isCasting = false;
+            currentCooldownTimer = 0f;
+            currentAlpha = stealthAlpha;
+        }
+
         protected override void OnBrainTick(float deltaTime)
         {
             base.OnBrainTick(deltaTime);
