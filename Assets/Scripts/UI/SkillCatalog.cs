@@ -102,7 +102,7 @@ namespace IronWasteland.UI
             // BLACK SHADOW - TÙY CHỌN 2
             new[]
             {
-                new Option("Shadow Ambush", "SÁT THƯƠNG  /  CƠ ĐỘNG", 50, 9f, "Dịch chuyển sau lưng mục tiêu, đòn kế tiếp gây 200% Tấn công; sau đó tăng 150% sát thương trong 6s."),
+                new Option("Shadow Ambush", "SÁT THƯƠNG  /  CƠ ĐỘNG", 50, 9f, "Dịch chuyển bóng tối ra ngay phía sau lưng mục tiêu và gây sát thương. Đòn tấn công kế tiếp nếu đánh trúng từ phía sau lưng sẽ tạo một đòn tấn công thêm vào mục tiêu trúng đòn."),
                 new Option("Shadow Possession", "HỖ TRỢ  /  PHÒNG THỦ", 60, 15f, "Nhập vào bóng đồng minh 10s: tăng 35% Tốc độ và không thể bị chọn làm mục tiêu."),
                 new Option("Shadow Exchange", "CƠ ĐỘNG  /  HỖ TRỢ", 65, 14f, "Tạo phân thân 50% Máu hấp thụ 3 đòn trong 10s. Kích hoạt lại để hoán đổi vị trí và tăng 20% Tốc độ 2s.")
             },
