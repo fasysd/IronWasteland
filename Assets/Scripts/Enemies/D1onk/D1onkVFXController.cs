@@ -242,7 +242,7 @@ namespace IronWasteland.Enemies.D1onk
             D1onkMissileProjectile projectile = go.GetComponent<D1onkMissileProjectile>();
             if (projectile != null)
             {
-                projectile.Initialize(fireDir, target, 12f, damage, m_OwnerBrain);
+                projectile.Initialize(fireDir, target, 12f, m_OwnerBrain);
             }
             m_NetState?.BroadcastVfx("Missile", spawnPos, 0f, fireDir, 12f, 0f);
             return projectile;
@@ -255,7 +255,7 @@ namespace IronWasteland.Enemies.D1onk
         /// <summary>
         /// Kích hoạt kỹ năng Trừng Phạt: Diễn hoạt giơ tay tụ điện và giáng một tia sét từ trời xuống vị trí targetPosition.
         /// </summary>
-        public D1onkTrungPhatVFX PlayTrungPhat(Vector3 targetPosition, float damage = 60f, Action onComplete = null)
+        public D1onkTrungPhatVFX PlayTrungPhat(Vector3 targetPosition, Action onComplete = null)
         {
             if (trungPhatLightningPrefab == null)
             {
@@ -268,7 +268,7 @@ namespace IronWasteland.Enemies.D1onk
             D1onkTrungPhatVFX vfx = go.GetComponent<D1onkTrungPhatVFX>();
             if (vfx != null)
             {
-                vfx.Initialize(targetPosition, damage, m_OwnerBrain, onComplete);
+                vfx.Initialize(targetPosition, m_OwnerBrain, onComplete);
             }
             m_NetState?.BroadcastVfx("TrungPhat", targetPosition);
             return vfx;
@@ -295,7 +295,7 @@ namespace IronWasteland.Enemies.D1onk
                 D1onkTrungPhatVFX vfx = go.GetComponent<D1onkTrungPhatVFX>();
                 if (vfx != null)
                 {
-                    vfx.Initialize(pos, damage, m_OwnerBrain, i == count - 1 ? onComplete : null);
+                    vfx.Initialize(pos, m_OwnerBrain, i == count - 1 ? onComplete : null);
                     list.Add(vfx);
                 }
                 m_NetState?.BroadcastVfx("TrungPhat", pos);
@@ -311,7 +311,7 @@ namespace IronWasteland.Enemies.D1onk
         /// <summary>
         /// Kích hoạt kỹ năng Laze Nguyên Tố: Diễn hoạt dồn người về trước, phóng tia laser năng lượng cao tần theo hướng direction.
         /// </summary>
-        public D1onkLazeNguyenToVFX PlayLazeNguyenTo(Vector3 direction, float duration = 2.5f, float damagePerSecond = 50f, Action onComplete = null)
+        public D1onkLazeNguyenToVFX PlayLazeNguyenTo(Vector3 direction, float duration = 2.5f, Action onComplete = null)
         {
             if (lazeNguyenToPrefab == null)
             {
@@ -329,7 +329,7 @@ namespace IronWasteland.Enemies.D1onk
             if (vfx != null)
             {
                 m_ActiveLaserVFX = vfx;
-                vfx.Initialize(direction, duration, damagePerSecond, m_OwnerBrain, () =>
+                vfx.Initialize(direction, duration, m_OwnerBrain, () =>
                 {
                     m_ActiveLaserVFX = null;
                     onComplete?.Invoke();
@@ -346,7 +346,7 @@ namespace IronWasteland.Enemies.D1onk
         /// <summary>
         /// Kích hoạt kỹ năng Tỏa Nhiệt Diện Rộng: Diễn hoạt dang rộng 2 tay xả áp suất nhiệt, bung sóng nhiệt tròn hình xuyến.
         /// </summary>
-        public D1onkToaNhietDienRongVFX PlayToaNhietDienRong(float damage = 40f, Action onComplete = null)
+        public D1onkToaNhietDienRongVFX PlayToaNhietDienRong(Action onComplete = null)
         {
             if (toaNhietDienRongPrefab == null)
             {
@@ -359,7 +359,7 @@ namespace IronWasteland.Enemies.D1onk
             D1onkToaNhietDienRongVFX vfx = go.GetComponent<D1onkToaNhietDienRongVFX>();
             if (vfx != null)
             {
-                vfx.Initialize(damage, m_OwnerBrain, onComplete);
+                vfx.Initialize(m_OwnerBrain, onComplete);
             }
             m_NetState?.BroadcastVfx("ToaNhietDienRong", transform.position);
             return vfx;
@@ -375,13 +375,6 @@ namespace IronWasteland.Enemies.D1onk
         /// </summary>
         public List<D1onkVienBinhSummonVFX> SummonReinforcements(int count = -1, Action onComplete = null, Action<GameObject> onEnemySpawned = null)
         {
-            // Nếu không truyền count thì chọn ngẫu nhiên 3 đến 5 theo yêu cầu kiến trúc
-            if (count < 0)
-            {
-                count = UnityEngine.Random.Range(3, 6);
-            }
-            count = Mathf.Clamp(count, 3, 5);
-
             var spawnedSummonVFXList = new List<D1onkVienBinhSummonVFX>();
 
             if (vienBinhSummonVFXPrefab == null)
@@ -557,7 +550,7 @@ namespace IronWasteland.Enemies.D1onk
                     {
                         GameObject go = Instantiate(missileProjectilePrefab, position, Quaternion.identity);
                         D1onkMissileProjectile projectile = go.GetComponent<D1onkMissileProjectile>();
-                        projectile?.Initialize(dir, null, duration > 0f ? duration : 12f, 0f, null);
+                        projectile?.Initialize(dir, null, duration > 0f ? duration : 12f, null);
                     }
                     break;
                 case "TrungPhat":
@@ -565,7 +558,7 @@ namespace IronWasteland.Enemies.D1onk
                     {
                         GameObject go = Instantiate(trungPhatLightningPrefab, position, Quaternion.identity);
                         D1onkTrungPhatVFX vfx = go.GetComponent<D1onkTrungPhatVFX>();
-                        vfx?.Initialize(position, 0f, null, null);
+                        vfx?.Initialize(position, null, null);
                     }
                     break;
                 case "LazeNguyenTo":
@@ -579,7 +572,7 @@ namespace IronWasteland.Enemies.D1onk
                             go.transform.localPosition = Vector3.zero;
                         }
                         D1onkLazeNguyenToVFX vfx = go.GetComponent<D1onkLazeNguyenToVFX>();
-                        vfx?.Initialize(dir, duration > 0f ? duration : 2.5f, 0f, null, null);
+                        vfx?.Initialize(dir, duration > 0f ? duration : 2.5f, null, null);
                     }
                     break;
                 case "ToaNhietDienRong":
@@ -587,7 +580,7 @@ namespace IronWasteland.Enemies.D1onk
                     {
                         GameObject go = Instantiate(toaNhietDienRongPrefab, position, Quaternion.identity);
                         D1onkToaNhietDienRongVFX vfx = go.GetComponent<D1onkToaNhietDienRongVFX>();
-                        vfx?.Initialize(0f, null, null);
+                        vfx?.Initialize(null, null);
                     }
                     break;
                 case "VienBinhSummon":

@@ -44,9 +44,8 @@ namespace IronWasteland.Enemies.D1onk.VFX
         public float Damage => m_Damage;
         public bool IsActive => m_IsActive;
 
-        public void Initialize(float damage = 40f, EnemyBrain owner = null, Action onComplete = null)
+        public void Initialize(EnemyBrain owner = null, Action onComplete = null)
         {
-            m_Damage = damage;
             m_Owner = owner;
             m_OnComplete = onComplete;
             m_Timer = 0f;

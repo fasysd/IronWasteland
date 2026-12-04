@@ -39,7 +39,6 @@ namespace IronWasteland.Enemies.D1onk.VFX
         private float m_Timer = 0f;
         private float m_TickTimer = 0f;
         private bool m_IsActive = false;
-        private float m_DamagePerSecond = 50f;
         private EnemyBrain m_Owner = null;
         private Action m_OnComplete = null;
         private float m_CurrentBeamLength = 25f;
@@ -51,13 +50,11 @@ namespace IronWasteland.Enemies.D1onk.VFX
         public float CurrentBeamLength => m_CurrentBeamLength;
         public float BeamWidth => beamWidth;
         public float TickInterval => tickInterval;
-        public float DamagePerSecond => m_DamagePerSecond;
 
-        public void Initialize(Vector2 direction, float duration = 2.5f, float damagePerSecond = 50f, EnemyBrain owner = null, Action onComplete = null)
+        public void Initialize(Vector2 direction, float duration = 2.5f, EnemyBrain owner = null, Action onComplete = null)
         {
             m_Direction = direction.sqrMagnitude > 0.001f ? direction.normalized : Vector2.right;
             m_Duration = duration;
-            m_DamagePerSecond = damagePerSecond;
             m_Owner = owner;
             m_OnComplete = onComplete;
             m_Timer = 0f;

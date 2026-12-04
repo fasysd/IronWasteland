@@ -275,8 +275,8 @@ namespace IronWasteland.Enemies.D1onk
                     missile = go.AddComponent<D1onkMissileProjectile>();
                 }
 
-                missile.Initialize(dir, target.transform, 12f, missileDmg, this);
-                D1onkSkillHelper.BindMissile(this, missile, missileDmg);
+                missile.Initialize(dir, target.transform, 12f, this);
+                D1onkSkillHelper.BindMissile(this, missile);
             }
         }
 
@@ -311,11 +311,11 @@ namespace IronWasteland.Enemies.D1onk
                     vfx = go.AddComponent<D1onkTrungPhatVFX>();
                 }
 
-                vfx.Initialize(nearest.transform.position, impactDamage, this);
-                D1onkSkillHelper.BindTrungPhat(this, vfx, impactDamage, "D1onkHeart_TrungPhat_Def", 5.0f);
+                vfx.Initialize(nearest.transform.position, this);
+                D1onkSkillHelper.BindTrungPhat(this, vfx, "D1onkHeart_TrungPhat_Def", 5.0f);
             }
 
-            FirePassiveMissiles(5);
+            FirePassiveMissiles(3);
         }
 
         /// <summary>
@@ -362,12 +362,12 @@ namespace IronWasteland.Enemies.D1onk
                     vfx = go.AddComponent<D1onkLazeNguyenToVFX>();
                 }
 
-                vfx.Initialize(dir, 5.0f, dps, this);
+                vfx.Initialize(dir, 5.0f, this);
                 m_ActiveLaserVfx = vfx;
                 D1onkSkillHelper.BindLazeNguyenTo(this, vfx);
             }
 
-            FirePassiveMissiles(5);
+            FirePassiveMissiles(3);
         }
 
         /// <summary>
@@ -397,10 +397,10 @@ namespace IronWasteland.Enemies.D1onk
                 vfx = go.AddComponent<D1onkToaNhietDienRongVFX>();
             }
 
-            vfx.Initialize(atk, this);
-            D1onkSkillHelper.BindToaNhietDienRong(this, vfx, atk);
+            vfx.Initialize(this);
+            D1onkSkillHelper.BindToaNhietDienRong(this, vfx);
 
-            FirePassiveMissiles(5);
+            FirePassiveMissiles(3);
         }
 
         #region Helpers & Targeting

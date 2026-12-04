@@ -17,7 +17,7 @@ namespace IronWasteland.Enemies.D1onk
     {
         private static readonly float[] ToaNhietMultipliers = { 2.0f, 1.7f, 1.3f, 1.0f };
 
-        public static void BindMissile(EnemyBrain attacker, D1onkMissileProjectile missile, float damage)
+        public static void BindMissile(EnemyBrain attacker, D1onkMissileProjectile missile)
         {
             if (attacker == null || missile == null) return;
 
@@ -26,26 +26,25 @@ namespace IronWasteland.Enemies.D1onk
                 if (proj != null) proj.OnTargetHit -= Handler;
                 if (attacker == null || !EnemyTargetUtility.IsTargetAlive(target)) return;
 
-                float finalDamage = (proj != null && proj.Damage > 0f) ? proj.Damage : damage;
+                float finalDamage = attacker.Stats.Attack * 0.1f;
                 EnemyTargetUtility.TryDealDamage(attacker, target, finalDamage, target.transform.position);
             }
 
             missile.OnTargetHit += Handler;
         }
 
-        public static void BindMissiles(EnemyBrain attacker, List<D1onkMissileProjectile> missiles, float damage)
+        public static void BindMissiles(EnemyBrain attacker, List<D1onkMissileProjectile> missiles)
         {
             if (attacker == null || missiles == null) return;
             for (int i = 0; i < missiles.Count; i++)
             {
-                BindMissile(attacker, missiles[i], damage);
+                BindMissile(attacker, missiles[i]);
             }
         }
 
         public static void BindTrungPhat(
             EnemyBrain attacker,
             D1onkTrungPhatVFX vfx,
-            float damage,
             string defDebuffKey,
             float defDebuffDuration = 5.0f)
         {
@@ -56,7 +55,7 @@ namespace IronWasteland.Enemies.D1onk
                 if (sender != null) sender.OnImpactTargetsDetected -= Handler;
                 if (attacker == null || targets == null || targets.Count == 0) return;
 
-                float finalDamage = (sender != null && sender.Damage > 0f) ? sender.Damage : damage;
+                float finalDamage = attacker.Stats.Attack * 1.5f;
                 foreach (Component target in targets)
                 {
                     if (!EnemyTargetUtility.IsTargetAlive(target)) continue;
@@ -80,7 +79,7 @@ namespace IronWasteland.Enemies.D1onk
             vfx.OnImpactTargetsDetected += Handler;
         }
 
-        public static void BindLazeNguyenTo(EnemyBrain attacker, D1onkLazeNguyenToVFX vfx, float tickDamageRatio = 0.10f)
+        public static void BindLazeNguyenTo(EnemyBrain attacker, D1onkLazeNguyenToVFX vfx)
         {
             if (attacker == null || vfx == null) return;
 
@@ -88,10 +87,8 @@ namespace IronWasteland.Enemies.D1onk
             {
                 if (attacker == null || targets == null || targets.Count == 0) return;
 
-                float atk = (attacker.Stats != null && attacker.Stats.Attack > 0f) ? attacker.Stats.Attack : 500f;
-                float tickDmg = (sender != null && sender.DamagePerSecond > 0f)
-                    ? sender.DamagePerSecond * sender.TickInterval
-                    : atk * tickDamageRatio;
+                float atk = attacker.Stats.Attack;
+                float tickDmg = atk * 0.1f;
 
                 foreach (Component target in targets)
                 {
@@ -105,7 +102,7 @@ namespace IronWasteland.Enemies.D1onk
             vfx.OnBeamTickTargetsDetected += Handler;
         }
 
-        public static void BindToaNhietDienRong(EnemyBrain attacker, D1onkToaNhietDienRongVFX vfx, float baseAttack)
+        public static void BindToaNhietDienRong(EnemyBrain attacker, D1onkToaNhietDienRongVFX vfx)
         {
             if (attacker == null || vfx == null) return;
 
@@ -130,8 +127,7 @@ namespace IronWasteland.Enemies.D1onk
                     Vector2.Distance(origin, a.transform.position).CompareTo(
                     Vector2.Distance(origin, b.transform.position)));
 
-                float atk = (sender != null && sender.Damage > 0f) ? sender.Damage : baseAttack;
-                float knockbackPower = sender != null ? sender.KnockbackForce : 6f;
+                float atk = attacker.Stats.Attack;
 
                 for (int i = 0; i < sortedBatch.Count; i++)
                 {
@@ -140,12 +136,6 @@ namespace IronWasteland.Enemies.D1onk
                     hitOrderIndex++;
 
                     EnemyTargetUtility.TryDealDamage(attacker, target, atk * mult, target.transform.position);
-
-                    if (knockbackPower > 0f && target is TankBrain tank)
-                    {
-                        float pushDist = Mathf.Max(0.5f, knockbackPower * 0.35f);
-                        tank.ApplyCrowdControl(CrowdControlType.Knockback, 0.25f, pushDist);
-                    }
                 }
             }
 

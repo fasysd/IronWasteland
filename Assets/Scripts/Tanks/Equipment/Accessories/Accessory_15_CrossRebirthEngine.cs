@@ -26,7 +26,7 @@ namespace IronWasteland.Tanks.Equipment
         private bool m_IsLowHealthBuffActive;
 
 
-                protected override void OnEquipped(TankBrain owner)
+        protected override void OnEquipped(TankBrain owner)
         {
             base.OnEquipped(owner);
             if (owner != null)

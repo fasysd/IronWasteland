@@ -560,8 +560,8 @@ namespace IronWasteland.Enemies
         {
             if (!EnemyTargetUtility.IsTargetAlive(target)) return;
 
-            float bossAtk = Stats != null ? Stats.Attack : 120f;
-            float ratio = hitbox != null ? hitbox.GetDamageRatio(target) : 1.0f;
+            float bossAtk = Stats.Attack;
+            float ratio = 1.0f;
             float finalDamage = bossAtk * ratio;
             EnemyTargetUtility.TryDealDamage(this, target, finalDamage, target.transform.position);
         }
@@ -735,8 +735,8 @@ namespace IronWasteland.Enemies
         {
             if (target is TankBrain tank && tank.IsAlive)
             {
-                float ratio = area != null ? area.SlowRatio : soulPulseSlowRatio;
-                float duration = area != null ? area.SlowDuration : soulPulseSlowDuration;
+                float ratio = 0.2f;
+                float duration = 2;
                 TankSlowDebuff.Apply(tank, ratio, duration);
             }
         }
@@ -746,9 +746,7 @@ namespace IronWasteland.Enemies
             if (proj != null) proj.OnTargetHit -= HandleSoulProjectileHit;
             if (!EnemyTargetUtility.IsTargetAlive(target)) return;
 
-            float damage = (proj != null && proj.Damage > 0f)
-                ? proj.Damage
-                : (Stats != null ? Stats.Attack * soulProjectileDamageRatio : 0f);
+            float damage = Stats.Attack * 0.5f;
             EnemyTargetUtility.TryDealDamage(this, target, damage, target.transform.position);
         }
 
@@ -833,8 +831,8 @@ namespace IronWasteland.Enemies
                 IronWasteland.Net.NetTeleport.Move(tank, transform.position);
             }
 
-            float bossAtk = Stats != null ? Stats.Attack : 120f;
-            float ratio = rift != null ? rift.DamageRatio : 1.0f;
+            float bossAtk = Stats.Attack;
+            float ratio = 1f;
             EnemyTargetUtility.TryDealDamage(this, target, bossAtk * ratio, target.transform.position);
         }
 

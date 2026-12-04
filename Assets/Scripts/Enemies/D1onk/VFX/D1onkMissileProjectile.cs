@@ -50,12 +50,11 @@ namespace IronWasteland.Enemies.D1onk.VFX
         public bool IsDetonated => m_Detonated;
         public EnemyBrain Owner => m_Owner;
 
-        public void Initialize(Vector2 initialDirection, Transform target = null, float initialSpeed = -1f, float damage = 25f, EnemyBrain owner = null)
+        public void Initialize(Vector2 initialDirection, Transform target = null, float initialSpeed = -1f, EnemyBrain owner = null)
         {
             m_FlyDirection = initialDirection.sqrMagnitude > 0.001f ? initialDirection.normalized : Vector2.right;
             m_Target = target;
             m_CurrentSpeed = initialSpeed > 0f ? initialSpeed : flySpeed;
-            m_Damage = damage;
             m_Owner = owner;
             m_Age = 0f;
             m_Detonated = false;

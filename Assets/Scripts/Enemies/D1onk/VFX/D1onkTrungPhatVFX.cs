@@ -44,10 +44,9 @@ namespace IronWasteland.Enemies.D1onk.VFX
         public bool HasStruck => m_HasStruck;
         public bool IsFinished => m_IsFinished;
 
-        public void Initialize(Vector3 targetPosition, float damage = 50f, EnemyBrain owner = null, Action onComplete = null)
+        public void Initialize(Vector3 targetPosition, EnemyBrain owner = null, Action onComplete = null)
         {
             transform.position = targetPosition;
-            m_Damage = damage;
             m_Owner = owner;
             m_OnComplete = onComplete;
             m_Timer = 0f;

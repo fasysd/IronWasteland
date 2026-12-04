@@ -480,12 +480,11 @@ namespace IronWasteland.Enemies.D1onk
 
             TankBrain target = FindClosestTank();
             Transform targetTransform = target != null ? target.transform : null;
-            float missileDmg = (Stats != null ? Stats.Attack : 500f) * 0.10f;
 
             if (m_VfxController != null)
             {
-                var missiles = m_VfxController.FireRandomBarrels(count, targetTransform, missileDmg);
-                D1onkSkillHelper.BindMissiles(this, missiles, missileDmg);
+                var missiles = m_VfxController.FireRandomBarrels(count, targetTransform);
+                D1onkSkillHelper.BindMissiles(this, missiles);
             }
             else
             {
@@ -497,8 +496,8 @@ namespace IronWasteland.Enemies.D1onk
                     var go = new GameObject("D1onkMissile_Runtime");
                     go.transform.position = transform.position;
                     var missile = go.AddComponent<D1onkMissileProjectile>();
-                    missile.Initialize(dir, targetTransform, 12f, missileDmg, this);
-                    D1onkSkillHelper.BindMissile(this, missile, missileDmg);
+                    missile.Initialize(dir, targetTransform, 12f, this);
+                    D1onkSkillHelper.BindMissile(this, missile);
                 }
             }
         }
@@ -542,19 +541,16 @@ namespace IronWasteland.Enemies.D1onk
 
             var (nearest, furthest) = FindNearestAndFurthestTanks();
 
-            float atk = Stats != null ? Stats.Attack : 500f;
-            float impactDamage = atk * 1.50f;
-
             if (nearest != null)
             {
-                D1onkTrungPhatVFX vfx = m_VfxController?.PlayTrungPhat(nearest.transform.position, impactDamage);
+                D1onkTrungPhatVFX vfx = m_VfxController?.PlayTrungPhat(nearest.transform.position);
                 if (vfx == null)
                 {
                     var go = new GameObject("D1onkTrungPhat_Runtime");
                     vfx = go.AddComponent<D1onkTrungPhatVFX>();
-                    vfx.Initialize(nearest.transform.position, impactDamage, this);
+                    vfx.Initialize(nearest.transform.position, this);
                 }
-                D1onkSkillHelper.BindTrungPhat(this, vfx, impactDamage, "D1onk_TrungPhat_Def", 5.0f);
+                D1onkSkillHelper.BindTrungPhat(this, vfx, "D1onk_TrungPhat_Def", 5.0f);
             }
 
             // Bị động: Tạo 3 đạn truy đuổi
@@ -580,14 +576,13 @@ namespace IronWasteland.Enemies.D1onk
             {
                 StopLaser();
                 Vector3 dir = (target.transform.position - transform.position).normalized;
-                float dps = (Stats != null ? Stats.Attack : 500f) * 0.80f;
-                D1onkLazeNguyenToVFX vfx = m_VfxController?.PlayLazeNguyenTo(dir, 5.0f, dps);
+                D1onkLazeNguyenToVFX vfx = m_VfxController?.PlayLazeNguyenTo(dir, 5.0f);
                 if (vfx == null)
                 {
                     var go = new GameObject("D1onkLaze_Runtime");
                     go.transform.position = transform.position;
                     vfx = go.AddComponent<D1onkLazeNguyenToVFX>();
-                    vfx.Initialize(dir, 5.0f, dps, this);
+                    vfx.Initialize(dir, 5.0f, this);
                 }
                 m_ActiveLaserVfx = vfx;
                 D1onkSkillHelper.BindLazeNguyenTo(this, vfx);
@@ -610,16 +605,15 @@ namespace IronWasteland.Enemies.D1onk
             TriggerGlobalSkillCooldown(globalSkillInterval);
             TriggerAnimator(HashToaNhietDienRong);
 
-            float atk = Stats != null ? Stats.Attack : 500f;
-            D1onkToaNhietDienRongVFX vfx = m_VfxController?.PlayToaNhietDienRong(atk);
+            D1onkToaNhietDienRongVFX vfx = m_VfxController?.PlayToaNhietDienRong();
             if (vfx == null)
             {
                 var go = new GameObject("D1onkToaNhiet_Runtime");
                 go.transform.position = transform.position;
                 vfx = go.AddComponent<D1onkToaNhietDienRongVFX>();
-                vfx.Initialize(atk, this);
+                vfx.Initialize(this);
             }
-            D1onkSkillHelper.BindToaNhietDienRong(this, vfx, atk);
+            D1onkSkillHelper.BindToaNhietDienRong(this, vfx);
 
             // Bị động: Tạo 3 đạn truy đuổi
             FirePassiveMissiles(3);
@@ -631,14 +625,13 @@ namespace IronWasteland.Enemies.D1onk
         /// - Triệu hồi quái thường từ danh sách quái thường của game.
         /// - Kích hoạt bị động: Tạo 5 đạn truy đuổi.
         /// </summary>
-        public void CastVienBinhTinhLinh(int count = -1)
+        public void CastVienBinhTinhLinh()
         {
             m_VienBinhTimer = vienBinhTinhLinhCooldown;
             TriggerGlobalSkillCooldown(globalSkillInterval);
             TriggerAnimator(HashVienBinhTinhLinh);
 
-            if (count < 1) count = 3;
-            count = Mathf.Clamp(count, 1, 5);
+            int count = 3;
 
             if (m_VfxController != null)
             {
