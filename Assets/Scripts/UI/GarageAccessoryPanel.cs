@@ -51,9 +51,9 @@ namespace IronWasteland.UI
             int tankIndex = SaveSystem.Instance.LastSelectedTankIndex;
             int savedIndex = SaveSystem.Instance.GetEquippedAccessory(tankIndex);
             AccessoryCatalog.Entry entry = m_Catalog.Get(savedIndex);
-            if (entry == null || !SaveSystem.Instance.HasAccessory(savedIndex))
+            if (entry == null)
             {
-                // Save cũ có thể trỏ tới món đã phân rã hoặc ngoài danh mục: dọn về chưa trang bị.
+                // Save cũ có thể trỏ tới index ngoài danh mục: dọn về chưa trang bị.
                 if (savedIndex >= 0)
                 {
                     SaveSystem.Instance.SetEquippedAccessory(tankIndex, -1);

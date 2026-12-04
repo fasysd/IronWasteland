@@ -17,7 +17,7 @@ namespace IronWasteland.Enemies.Normal
     public class DamageZone_TinhLinhNghiaDia : MonoBehaviour
     {
         [Tooltip("Thời gian tồn tại của vùng trước khi biến mất (giây).")]
-        [SerializeField, Min(0.5f)] private float lifetime = 4.0f;
+        [SerializeField, Min(0.5f)] private float lifetime = 5.0f;
 
         [Tooltip("Chu kỳ quét và bắn event phát hiện mục tiêu (giây).")]
         [SerializeField, Min(0.1f)] private float defaultTickInterval = 1.0f;

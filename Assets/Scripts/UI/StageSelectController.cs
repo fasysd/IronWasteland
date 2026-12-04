@@ -70,7 +70,7 @@ namespace IronWasteland.UI
             public string Reward = "+15 Ngọc Ma Pháp";
 
             [Tooltip("Dòng tỷ lệ rơi phụ kiện.")]
-            public string DropRate = "Tỷ lệ rơi Phụ kiện: 35%";
+            public string DropRate = "Tỷ lệ rơi Phụ kiện: 50%";
 
             [Tooltip("Ải đã mở khoá để bấm chọn hay chưa.")]
             public bool Unlocked = true;
@@ -634,10 +634,16 @@ namespace IronWasteland.UI
 
         private static string FormatAccessoryDrop(StageDefinition def)
         {
-            if (def.RewardAccessoryCount <= 0) return "Không rơi Phụ kiện";
-            return def.GuaranteeAccessories
-                ? $"Chắc chắn rơi {def.RewardAccessoryCount} Phụ kiện"
-                : $"Tỷ lệ rơi Phụ kiện: 20% (tối đa {def.RewardAccessoryCount})";
+            if (def.RewardAccessoryCount <= 0 && (def.RewardAccessoryPool == null || def.RewardAccessoryPool.Count == 0))
+                return "Không rơi Phụ kiện";
+
+            int dropPercent = Mathf.RoundToInt(StageReward.AccessoryDropChance * 100f);
+            if (def.GuaranteeAccessories)
+                return $"Chắc chắn rơi {def.RewardAccessoryCount} Phụ kiện";
+
+            return def.RewardAccessoryCount > 0
+                ? $"Tỷ lệ rơi Phụ kiện: {dropPercent}% (tối thiểu {def.RewardAccessoryCount})"
+                : $"Tỷ lệ rơi Phụ kiện: {dropPercent}%";
         }
 
         private static string FormatStats(int[] stats)

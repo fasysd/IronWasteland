@@ -474,7 +474,7 @@ namespace IronWasteland.Tanks.RedNova
             float rushBonus = m_HasNovaRushEmpoweredShot ? novaRushBonusAttackPercent : 0f;
 
             ApplySkillDamage(enemy, CalculateRawDamage(novaShotDamageMultiplier, rushBonus), skill.transform.position, DamageSourceType.NormalSkill, consumeNovaRush: true);
-            GainEnergy(novaShotEnergyGain);
+            GainEnergy(novaShotEnergyGain, 0);
         }
 
         private void FireTripleNova()

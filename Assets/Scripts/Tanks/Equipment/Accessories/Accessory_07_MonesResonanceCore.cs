@@ -30,6 +30,7 @@ namespace IronWasteland.Tanks.Equipment
 
 
         private TankBrain m_BuffedAlly;
+        private float m_AllyBuffTimer;
 
         protected override void OnEquipped(TankBrain owner)
         {
@@ -58,15 +59,12 @@ namespace IronWasteland.Tanks.Equipment
                 return;
             }
 
-            // Luôn áp dụng +10% CDR cho đồng minh gần nhất trong phạm vi 7m khi đủ điều kiện
-            TankBrain nearest = FindNearestAlly(Owner.transform.position, shareRadius);
-            if (nearest != m_BuffedAlly)
+            if (m_BuffedAlly != null)
             {
-                ClearCurrentAllyBuff();
-                m_BuffedAlly = nearest;
-                if (m_BuffedAlly != null)
+                m_AllyBuffTimer -= deltaTime;
+                if (m_AllyBuffTimer <= 0f || !m_BuffedAlly.IsAlive)
                 {
-                    m_BuffedAlly.AddBonusStats(AllyBuffKey, null, new TankStats { CooldownReduction = allyBonusCooldownReduction });
+                    ClearCurrentAllyBuff();
                 }
             }
         }
@@ -78,6 +76,7 @@ namespace IronWasteland.Tanks.Equipment
                 m_BuffedAlly.RemoveBonusStats(AllyBuffKey);
                 m_BuffedAlly = null;
             }
+            m_AllyBuffTimer = 0f;
         }
 
         public override void OnOwnerGainedEnergy(float amount, int skillIndex)
@@ -91,6 +90,14 @@ namespace IronWasteland.Tanks.Equipment
             {
                 float sharedAmount = amount * sharedEnergyRatio;
                 nearestAlly.GainEnergy(sharedAmount);
+
+                if (nearestAlly != m_BuffedAlly)
+                {
+                    ClearCurrentAllyBuff();
+                    m_BuffedAlly = nearestAlly;
+                    m_BuffedAlly.AddBonusStats(AllyBuffKey, null, new TankStats { CooldownReduction = allyBonusCooldownReduction });
+                }
+                m_AllyBuffTimer = allyBuffDuration;
             }
         }
 

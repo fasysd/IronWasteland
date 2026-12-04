@@ -33,7 +33,7 @@ namespace IronWasteland.Stages
         [Tooltip("Số món phụ kiện tối đa rơi ra.")]
         [SerializeField, Min(0)] private int rewardAccessoryCount = 0;
 
-        [Tooltip("Boss màn: chắc chắn đủ số món, không roll 20%.")]
+        [Tooltip("Boss màn: chắc chắn đủ số món, không roll 50%.")]
         [SerializeField] private bool guaranteeAccessories = false;
 
         [Tooltip("Danh sách index phụ kiện (0..19) có thể rơi trong màn này theo GDD.")]

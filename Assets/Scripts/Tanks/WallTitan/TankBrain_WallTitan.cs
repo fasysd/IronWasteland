@@ -433,7 +433,7 @@ namespace IronWasteland.Tanks.WallTitan
 
             NetSkillFx.Instance?.BroadcastTankFx(this, FxCodeEarthShards, skill.transform.position);
 
-            GainEnergy(earthBreakEnergyGain);
+            GainEnergy(earthBreakEnergyGain, 0);
         }
         #endregion
 

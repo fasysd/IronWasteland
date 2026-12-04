@@ -1258,12 +1258,6 @@ namespace IronWasteland.Enemies
 
             // 2. Trả Tank về sân chính và dọn dẹp DarkZone
             CleanupDarkZoneArena(releaseTank: true);
-
-            IronWasteland.UI.BossActionAnnouncer.Announce(
-                "PHÁ GIẢI THÀNH CÔNG",
-                "Boss mất máu, giảm phòng thủ | Tank được hồi máu & +ATK!",
-                IronWasteland.UI.BossAnnouncementType.BurstSuccess,
-                3.2f);
         }
 
         protected override void OnBurstEnded()

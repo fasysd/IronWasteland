@@ -53,7 +53,7 @@ MonoBehaviour:
   pillarVerticalOffsetRatio: 0.5
   pillarHealth: 500
   heartHealthRatio: 0.1
-  normalEnemySpawnInterval: 999
+  normalEnemySpawnInterval: 5
   monsterSpawnRadiusFactor: 0.6
   tankTrappedSpacing: {x: 2.5, y: 2}
   tankTrappedBaseYOffset: -3.5
@@ -103,14 +103,14 @@ MonoBehaviour:
   - {fileID: 46436049341597291, guid: fa914b93d15fd4d41920d832034cf707, type: 3}
   - {fileID: 7692010306268881268, guid: 3d7a3d53f4ad62449ad228d3ead96c34, type: 3}
   - {fileID: 2191416951487824985, guid: dd67fd1da0bc9f34eb67cc48121a0809, type: 3}
-  enemyCount: 1
+  enemyCount: 5
   whiteSpawnRadiusCoop: 5
   whiteSpawnRadiusSolo: 3.5
   redPillarDistanceCoop: 9
   redPillarDistanceSolo: 5
   redChallengeDuration: 10
   redTransmissionInterval: 0.5
-  redMaxAllowedPoints: 999
+  redMaxAllowedPoints: 5
   redBlockDamageRatio: 0.2
   redBlockDetectionRadius: 1.2
   beamNormalThickness: 0.35

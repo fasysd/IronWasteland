@@ -312,28 +312,39 @@ namespace IronWasteland.Enemies.ElementalReaper
         {
             if (m_SensorArea == null) m_SensorArea = GetComponentInChildren<EnemySensorArea>();
 
-            // Lọc loại trừ bất kỳ Tank nào đang bị nhốt trong tế đàn
-            TankBrain trappedTank = null;
+            // Lọc loại trừ toàn bộ các Tank đang bị nhốt trong tế đàn (Co-op có thể nhốt tới 3 Tank)
+            HashSet<TankBrain> trappedTanks = null;
             if (m_SubArena != null)
             {
                 for (int i = 0; i < m_SubArena.AllAltars.Count; i++)
                 {
                     if (m_SubArena.AllAltars[i].isActive && m_SubArena.AllAltars[i].trappedTank != null)
                     {
-                        trappedTank = m_SubArena.AllAltars[i].trappedTank;
-                        break;
+                        if (trappedTanks == null) trappedTanks = new HashSet<TankBrain>();
+                        trappedTanks.Add(m_SubArena.AllAltars[i].trappedTank);
                     }
                 }
             }
 
-            if (m_SensorArea != null)
+            TankBrain best = null;
+            float minDistSqr = float.MaxValue;
+            Vector2 myPos = transform.position;
+            TankBrain[] allTanks = FindObjectsByType<TankBrain>(FindObjectsSortMode.None);
+            for (int i = 0; i < allTanks.Length; i++)
             {
-                m_CurrentTarget = m_SensorArea.GetNearestTarget(transform.position, trappedTank);
+                TankBrain t = allTanks[i];
+                if (t == null || !t.IsAlive) continue;
+                if (trappedTanks != null && trappedTanks.Contains(t)) continue;
+
+                float distSqr = ((Vector2)t.transform.position - myPos).sqrMagnitude;
+                if (distSqr < minDistSqr)
+                {
+                    minDistSqr = distSqr;
+                    best = t;
+                }
             }
-            else
-            {
-                m_CurrentTarget = FindNearestTank(trappedTank);
-            }
+
+            m_CurrentTarget = best;
         }
 
         private void UpdateKinematicMovement(float deltaTime)
@@ -912,13 +923,28 @@ namespace IronWasteland.Enemies.ElementalReaper
                     break;
 
                 case CrystalShape.Triangle:
-                    tank.AddShield(9999f, crystal.ShieldDuration, $"CrystalShield_{Guid.NewGuid():N}", this, "Khiên Tinh Thể", maxAbsorbHits: 1);
+                    // GDD §5.4.2: Hình tam giác giúp Tank trong tế đàn khớp hệ nhận khiên đỡ 1 đòn và +25% xuyên giáp 3s.
+                    TankBrain beneficiary = tank;
+                    if (m_SubArena != null)
+                    {
+                        for (int i = 0; i < m_SubArena.AllAltars.Count; i++)
+                        {
+                            var altar = m_SubArena.AllAltars[i];
+                            if (altar.isActive && altar.element == element && altar.trappedTank != null && altar.trappedTank.IsAlive)
+                            {
+                                beneficiary = altar.trappedTank;
+                                break;
+                            }
+                        }
+                    }
+
+                    beneficiary.AddShield(9999f, crystal.ShieldDuration, $"CrystalShield_{Guid.NewGuid():N}", this, "Khiên Tinh Thể", maxAbsorbHits: 1);
                     var armorPenBuff = new StatModifierEffect(
                         $"CrystalArmorPen_{Guid.NewGuid():N}",
                         "Xuyên Giáp Tinh Thể",
                         crystal.ArmorPenDuration,
                         flatModifier: new TankStats { ArmorPenetration = crystal.ArmorPenRatio });
-                    tank.ApplyEffect(armorPenBuff);
+                    beneficiary.ApplyEffect(armorPenBuff);
                     break;
             }
         }

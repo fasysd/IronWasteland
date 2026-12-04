@@ -167,7 +167,7 @@ namespace IronWasteland.Stages
             }
 
             // Nếu người chơi vào từ màn chọn chế độ thì đồng bộ CoopMode theo CoopEntry
-            if (IronWasteland.UI.CoopEntry.IsCoop || TankBrain.NetworkSessionActive)
+            if (IronWasteland.UI.CoopEntry.IsCoop)
             {
                 coopMode = true;
             }
@@ -200,6 +200,19 @@ namespace IronWasteland.Stages
                 !Unity.Netcode.NetworkManager.Singleton.IsServer)
             {
                 return;
+            }
+
+            // Nhân đôi máu (x2 HP) cho các Boss/quái đặt sẵn trực tiếp trong scene (vd: Boss_D1ONK màn 2-5).
+            if (coopMode)
+            {
+                EnemyBrain[] preplacedEnemies = FindObjectsByType<EnemyBrain>(FindObjectsSortMode.None);
+                for (int i = 0; i < preplacedEnemies.Length; i++)
+                {
+                    if (preplacedEnemies[i] != null && preplacedEnemies[i].IsAlive)
+                    {
+                        preplacedEnemies[i].SetCoopMode(true);
+                    }
+                }
             }
 
             // Thiết kế wave nằm trên spawner; giờ mới bắt đầu chạy lịch.

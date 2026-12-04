@@ -165,8 +165,8 @@ MonoBehaviour:
   currentState: 0
   currentTarget: {fileID: 0}
   skill: {fileID: 7789190670464160620}
-  slowPercent: 0.5
-  slowDuration: 3
+  slowPercent: 0.3
+  slowDuration: 5
   lifespan: 5
   currentLifespanTimer: 0
   isCastingSkill: 0

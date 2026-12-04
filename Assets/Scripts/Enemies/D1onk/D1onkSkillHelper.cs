@@ -65,7 +65,13 @@ namespace IronWasteland.Enemies.D1onk
 
                     if (target is TankBrain tank)
                     {
-                        tank.AddBonusStats(defDebuffKey, null, new TankStats { Defense = -0.20f });
+                        // GDD §5.4.2: Trừng Phạt gây -20% DEF, -30% ATK, -10% SPD trong 5s lên Tank gần nhất.
+                        tank.AddBonusStats(defDebuffKey, null, new TankStats
+                        {
+                            Defense = -0.20f,
+                            Attack = -0.30f,
+                            MoveSpeed = -0.10f
+                        });
                         attacker.StartCoroutine(RemoveBonusAfterDelay(tank, defDebuffKey, defDebuffDuration));
                     }
                 }

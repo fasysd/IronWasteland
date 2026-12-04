@@ -932,8 +932,13 @@ namespace IronWasteland.Enemies.The2Face
                 if (prefab.TryGetComponent(out EnemyBrain enemyPrefab) &&
                     IronWasteland.Net.NetSpawnService.Instance != null)
                 {
+                    EnemyStats spawnStats = enemyPrefab.Stats != null ? enemyPrefab.Stats.Clone() : new EnemyStats();
+                    if (IronWasteland.UI.CoopEntry.IsCoop)
+                    {
+                        spawnStats.MaxHealth *= 2f;
+                    }
                     EnemyBrain spawned = IronWasteland.Net.NetSpawnService.Instance.SpawnEnemy(
-                        enemyPrefab, position, enemyPrefab.Stats);
+                        enemyPrefab, position, spawnStats);
                     return spawned != null ? spawned.gameObject : null;
                 }
             }

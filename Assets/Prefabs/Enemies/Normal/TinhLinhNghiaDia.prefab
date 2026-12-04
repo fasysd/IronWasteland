@@ -643,7 +643,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 53159fb5ee89d03469708cc200ef098a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IronWasteland.Enemies.Normal.DamageZone_TinhLinhNghiaDia
-  lifetime: 4
+  lifetime: 5
   tankLayer:
     serializedVersion: 2
     m_Bits: 64

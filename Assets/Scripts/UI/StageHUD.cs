@@ -443,7 +443,7 @@ namespace IronWasteland.UI
                 $"Quái đã diệt: {d.Kills}\n" +
                 $"Máu còn lại: {hpPercent:0}%\n\n" +
                 $"Ngọc Ma Pháp: +{reward.Gems}   (tổng {(SaveSystem.Instance != null ? SaveSystem.Instance.Gems : 0)})\n" +
-                $"Phụ kiện rơi: {reward.AccessoryCount}");
+                FormatAccessoryRewards(reward));
 
             if (nextButton != null)
             {
@@ -541,6 +541,69 @@ namespace IronWasteland.UI
                 else Unity.Netcode.NetworkManager.Singleton?.Shutdown();
             }
             SceneManager.LoadScene("StageSelect");
+        }
+
+        private static readonly string[] DefaultAccessoryNames =
+        {
+            "Lõi Động Cơ Trọng Lực Địa Mạch",
+            "Lõi Huyết Tinh Sinh Học",
+            "Lõi Năng Lượng Thiên Thạch Nổ",
+            "Lõi Ma Pháp Hội Tụ Quang Tử",
+            "Động Cơ Xung Kích Tinh Thể Thạch Anh",
+            "Lõi Ma Pháp Hắc Nguyệt",
+            "Động Cơ Tua-Bin Linh Hỏa",
+            "Lõi Ma Trận Cộng Hưởng Mones",
+            "Động Cơ Phân Pha Hư Không",
+            "Lõi Nhiệt Hạch Ba Lõi",
+            "Động Cơ Thủy Lực Ma Pháp Đầm Lầy",
+            "Động Cơ Tua-Bin Xoáy Nước",
+            "Lõi Ma Pháp Bào Tử Độc",
+            "Lõi Tụ Điện Ma Pháp Sấm Sét",
+            "Lõi Ma Trận Khiên Nhật Thực",
+            "Lõi Động Cơ Tái Sinh Chữ Thập",
+            "Lõi Thủy Tinh Trị Liệu",
+            "Lõi Liên Kết Song Tinh Nguyên Tố",
+            "Lõi Động Cơ Lưỡng Cực The2Face",
+            "Lõi Động Cơ Giáp Thống Lĩnh D1onk"
+        };
+
+        public static string ResolveAccessoryName(int index, AccessoryCatalog catalog = null)
+        {
+            if (catalog != null)
+            {
+                AccessoryCatalog.Entry entry = catalog.Get(index);
+                if (entry != null && !string.IsNullOrEmpty(entry.DisplayName))
+                {
+                    return string.IsNullOrEmpty(entry.Category)
+                        ? entry.DisplayName
+                        : $"{entry.Category} {entry.DisplayName}";
+                }
+            }
+
+            if (index >= 0 && index < DefaultAccessoryNames.Length)
+                return DefaultAccessoryNames[index];
+
+            return $"Phụ kiện #{index + 1}";
+        }
+
+        public static string FormatAccessoryRewards(StageRewardResult reward, AccessoryCatalog catalog = null)
+        {
+            int[] indices = reward.DroppedAccessoryIndices;
+            if (indices != null && indices.Length > 0)
+            {
+                var sb = new System.Text.StringBuilder();
+                sb.Append($"Phụ kiện nhận được ({indices.Length}):");
+                for (int i = 0; i < indices.Length; i++)
+                {
+                    sb.Append("\n• ").Append(ResolveAccessoryName(indices[i], catalog));
+                }
+                return sb.ToString();
+            }
+
+            if (reward.AccessoryCount > 0)
+                return $"Phụ kiện nhận được: {reward.AccessoryCount}";
+
+            return "Phụ kiện nhận được: Không có";
         }
 
         private static string FormatTime(float seconds)

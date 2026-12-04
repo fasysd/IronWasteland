@@ -25,11 +25,11 @@ namespace IronWasteland.Stages
     /// <summary>
     /// Tinh thuong khi thang man theo bang ai trong GDD (5.6 & 5.7):
     /// - Moi man co so ngoc co dinh.
-    /// - Phu kien roi 20% doc lap theo pool cua man, khong nhan trung 2 phu kien.
+    /// - Phu kien roi 50% doc lap theo pool cua man, khong nhan trung 2 phu kien.
     /// </summary>
     public static class StageReward
     {
-        /// <summary>Ty le roi cua tung mon phu kien (20% theo bang ai).</summary>
+        /// <summary>Ty le roi cua tung mon phu kien (50% theo bang ai).</summary>
         public const float AccessoryDropChance = 0.5f;
 
         /// <summary>
@@ -67,7 +67,7 @@ namespace IronWasteland.Stages
             var droppedList = new List<int>();
             var remaining = new List<int>();
 
-            // Bước 1: Roll Z lần độc lập với tỷ lệ X% (20%) cho mỗi phụ kiện -> có thể trúng 0..Z món
+            // Bước 1: Roll Z lần độc lập với tỷ lệ X% (50%) cho mỗi phụ kiện -> có thể trúng 0..Z món
             for (int i = 0; i < candidates.Count; i++)
             {
                 float roll = rng != null ? rng() : UnityEngine.Random.value;

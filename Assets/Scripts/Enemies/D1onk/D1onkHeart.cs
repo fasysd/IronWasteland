@@ -315,12 +315,6 @@ namespace IronWasteland.Enemies.D1onk
                 D1onkSkillHelper.BindTrungPhat(this, vfx, impactDamage, "D1onkHeart_TrungPhat_Def", 5.0f);
             }
 
-            if (furthest != null && furthest != nearest)
-            {
-                furthest.AddBonusStats("D1onkHeart_TrungPhat_Debuff", null, new TankStats { Attack = -0.30f, MoveSpeed = -0.10f });
-                StartCoroutine(RemoveBonusAfterDelay(furthest, "D1onkHeart_TrungPhat_Debuff", 5.0f));
-            }
-
             FirePassiveMissiles(5);
         }
 

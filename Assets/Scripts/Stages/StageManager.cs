@@ -321,7 +321,7 @@ namespace IronWasteland.Stages
             // Chi so: lay tu prefab roi nhan he so cai dat cua dot (quai cuong hoa toc do...).
             EnemyStats stats = spawn.Enemy.Stats != null ? spawn.Enemy.Stats.Clone() : new EnemyStats();
             stats.MoveSpeed *= Mathf.Max(0.01f, spawn.SpeedMultiplier);
-            if (coopMode || TankBrain.NetworkSessionActive || IronWasteland.UI.CoopEntry.IsCoop)
+            if (coopMode || IronWasteland.UI.CoopEntry.IsCoop)
             {
                 stats.MaxHealth *= 2f;
             }

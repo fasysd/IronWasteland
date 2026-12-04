@@ -226,7 +226,7 @@ namespace IronWasteland.Tanks.WaterB
             }
 
             WaterB_HealingProjectile projectile = Instantiate(healingWaterPrefab, spawnPos, Quaternion.identity);
-            projectile.Initialize(this, dir, power, _ => GainEnergy(healingEnergyGain), speedMul, sizeMul);
+            projectile.Initialize(this, dir, power, _ => GainEnergy(healingEnergyGain, 0), speedMul, sizeMul);
             return true;
         }
 

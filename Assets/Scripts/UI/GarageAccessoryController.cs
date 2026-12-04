@@ -157,10 +157,10 @@ namespace IronWasteland.UI
             }
 
             int savedIndex = SaveSystem.Instance.GetEquippedAccessory(m_TankIndex);
-            m_SavedIndex = IsOwned(savedIndex) ? savedIndex : -1;
+            m_SavedIndex = (savedIndex >= 0 && m_Catalog.Get(savedIndex) != null) ? savedIndex : -1;
             if (m_SavedIndex != savedIndex)
             {
-                // Save cũ có thể trỏ tới món đã phân rã hoặc ngoài danh mục: coi như chưa trang bị.
+                // Save cũ có thể trỏ tới index ngoài danh mục: coi như chưa trang bị.
                 SaveSystem.Instance.SetEquippedAccessory(m_TankIndex, -1);
             }
 
@@ -721,7 +721,7 @@ namespace IronWasteland.UI
             }
 
             AccessoryCatalog.Entry entry = m_Catalog.Get(index);
-            return entry != null && SaveSystem.Instance.HasAccessory(index);
+            return entry != null && (index == m_SavedIndex || SaveSystem.Instance.HasAccessory(index));
         }
 
         /// <summary>Tìm thẻ đầu tiên còn trong kho để focus khi xe chưa trang bị gì.</summary>

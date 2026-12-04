@@ -236,8 +236,13 @@ namespace IronWasteland.Enemies.DeadlandPhantom
                 if (prefab.TryGetComponent(out EnemyBrain enemyPrefab) &&
                     Net.NetSpawnService.Instance != null)
                 {
+                    EnemyStats spawnStats = enemyPrefab.Stats != null ? enemyPrefab.Stats.Clone() : new EnemyStats();
+                    if (IronWasteland.UI.CoopEntry.IsCoop)
+                    {
+                        spawnStats.MaxHealth *= 2f;
+                    }
                     EnemyBrain spawned = Net.NetSpawnService.Instance.SpawnEnemy(
-                        enemyPrefab, transform.position, enemyPrefab.Stats);
+                        enemyPrefab, transform.position, spawnStats);
                     return spawned != null ? spawned.gameObject : null;
                 }
             }

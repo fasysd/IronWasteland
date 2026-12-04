@@ -568,13 +568,6 @@ namespace IronWasteland.Enemies.D1onk
                 D1onkSkillHelper.BindTrungPhat(this, vfx, impactDamage, "D1onk_TrungPhat_Def", 5.0f);
             }
 
-            // Nhánh xa nhất (chỉ kích hoạt khi có từ 2 Tank trở lên và khác Tank gần nhất)
-            if (furthest != null && furthest != nearest)
-            {
-                furthest.AddBonusStats("D1onk_TrungPhat_Debuff", null, new TankStats { Attack = -0.30f, MoveSpeed = -0.10f });
-                StartCoroutine(RemoveBonusAfterDelay(furthest, "D1onk_TrungPhat_Debuff", 5.0f));
-            }
-
             // Bị động: Tạo 5 đạn truy đuổi
             FirePassiveMissiles(5);
             IronWasteland.UI.BossActionAnnouncer.Announce("TRỪNG PHẠT", "Gây sát thương mạnh mục tiêu gần nhất và giảm chỉ số!");

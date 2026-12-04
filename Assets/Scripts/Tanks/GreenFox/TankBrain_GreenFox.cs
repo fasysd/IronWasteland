@@ -329,7 +329,7 @@ namespace IronWasteland.Tanks.GreenFox
             // Kiểm tra TRƯỚC khi đòn này đính kèm thiêu đốt mới
             bool wasBurning = IsBurning(enemy);
 
-            GainEnergy(skill0EnergyGain);
+            GainEnergy(skill0EnergyGain, 0);
 
             if (wasBurning && m_Is1BBuffActive && skill1SubDesign != null)
             {

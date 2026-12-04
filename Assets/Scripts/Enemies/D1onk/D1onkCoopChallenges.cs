@@ -44,7 +44,7 @@ namespace IronWasteland.Enemies.D1onk
 
         [Header("White Challenge Configuration")]
         [Tooltip("Số lượng Tinh Linh Sấm Sét (thử thách Trắng).")]
-        [SerializeField] private int enemyCount = 10;
+        [SerializeField] private int enemyCount = 5;
 
         [Tooltip("Bán kính vòng tròn triệu hồi Tinh Linh Sấm Sét ở chế độ Co-op (m). Mặc định 5.0m.")]
         [SerializeField, Min(1f)] private float whiteSpawnRadiusCoop = 5.0f;
@@ -273,8 +273,13 @@ namespace IronWasteland.Enemies.D1onk
                     if (tinhLinhSamSetPrefab.TryGetComponent(out EnemyBrain enemyPrefab) &&
                         IronWasteland.Net.NetSpawnService.Instance != null)
                     {
+                        EnemyStats spawnStats = enemyPrefab.Stats != null ? enemyPrefab.Stats.Clone() : new EnemyStats();
+                        if (IronWasteland.UI.CoopEntry.IsCoop)
+                        {
+                            spawnStats.MaxHealth *= 2f;
+                        }
                         minion = IronWasteland.Net.NetSpawnService.Instance.SpawnEnemy(
-                            enemyPrefab, spawnPos, enemyPrefab.Stats);
+                            enemyPrefab, spawnPos, spawnStats);
                     }
                 }
                 else

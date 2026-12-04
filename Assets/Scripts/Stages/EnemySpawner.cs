@@ -541,7 +541,7 @@ namespace IronWasteland.Stages
             // Dung chung instance se lam HP/ATK bi nhan don qua tung lan spawn.
             EnemyStats stats = prefab.Stats != null ? prefab.Stats.Clone() : new EnemyStats();
             stats.MoveSpeed *= Mathf.Max(0.01f, speedMultiplier);
-            if (coopMode || IronWasteland.Tanks.TankBrain.NetworkSessionActive || IronWasteland.UI.CoopEntry.IsCoop)
+            if (coopMode || IronWasteland.UI.CoopEntry.IsCoop)
             {
                 stats.MaxHealth *= 2f;
             }

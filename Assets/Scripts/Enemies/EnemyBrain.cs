@@ -163,12 +163,15 @@ namespace IronWasteland.Enemies
         /// </summary>
         protected virtual void OnRespawnReset() { }
 
+        private bool m_CoopScaled;
+
         /// <summary>
         /// Ap dung che do Co-op theo GDD (nhan doi mau toan bo ke dich).
         /// </summary>
         public virtual void SetCoopMode(bool isCoop)
         {
-            if (!isCoop || stats == null) return;
+            if (!isCoop || m_CoopScaled || stats == null) return;
+            m_CoopScaled = true;
             stats.MaxHealth *= 2f;
             currentHealth = stats.MaxHealth;
         }
@@ -238,17 +241,21 @@ namespace IronWasteland.Enemies
             // [1] Chặng chặn đòn (né/đỡ đòn/bất tử tạm thời) — chặn sạch trước khi tính giáp.
             if (ProcessDamageInterception(info)) return;
 
-            // [2] Tinh sat thuong thuc te bang CombatUtility
-            float finalDamage = CombatUtility.ResolveDamage(info.RawDamage, stats.Defense, info.ArmorPenetration);
-            info.FinalDamage = finalDamage;
-
+            float finalDamage;
             if (info.IsDirectToHealth)
             {
+                // DoT / Thiêu đốt bỏ qua cả Giáp và Khiên, trừ thẳng vào máu (GDD §3.2.3).
+                finalDamage = Mathf.Max(0f, info.RawDamage);
+                info.FinalDamage = finalDamage;
                 info.AbsorbedByShield = 0f;
                 currentHealth -= finalDamage;
             }
             else
             {
+                // [2] Tinh sat thuong thuc te bang CombatUtility
+                finalDamage = CombatUtility.ResolveDamage(info.RawDamage, stats.Defense, info.ArmorPenetration);
+                info.FinalDamage = finalDamage;
+
                 // [3] Xu ly hap thu bang he thong cac lop khien
                 float absorbedShield = ProcessShieldAbsorption(finalDamage);
                 info.AbsorbedByShield = absorbedShield;
