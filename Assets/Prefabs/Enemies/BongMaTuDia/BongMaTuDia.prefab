@@ -97,10 +97,10 @@ MonoBehaviour:
   rewardPhaseDuration: 8
   penaltyPhaseDuration: 10
   burstAttackMultiplier: 1.25
-  burstDefenseMultiplier: 3
+  burstDefenseMultiplier: 1.6
   burstMoveSpeedMultiplier: 1
   globalSkillInterval: 2
-  stopDistance: 6
+  stopDistance: 7
   turnSharpness: 14
   moveSpeedDivisor: 100
   rotationOffset: 90
@@ -122,7 +122,7 @@ MonoBehaviour:
   riftSpawnMaxDistance: 9
   maxRiftsAllowed: 5
   deathRiftSpawnChance: 0.5
-  cardinalShieldRatio: 0.4
+  cardinalShieldRatio: 0.3
   shieldRotationInterval: 3
   wrongAngleShieldHealRatio: 0.05
   darkZoneHealShieldLossThreshold: 0.1

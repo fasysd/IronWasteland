@@ -1,5 +1,6 @@
 using System;
 using TMPro;
+using IronWasteland.Audio;
 using IronWasteland.Save;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -355,10 +356,16 @@ namespace IronWasteland.UI
             ApplyVolumeToAudio();
         }
 
-        /// <summary>Chỉ âm lượng tổng tác động thật lên AudioListener, ba kênh còn lại chờ hệ âm thanh.</summary>
+        /// <summary>Áp âm lượng tổng và âm lượng SFX trực tiếp lên AudioManager (giữ AudioListener.volume = 1 để không nhân đôi).</summary>
         private void ApplyVolumeToAudio()
         {
-            AudioListener.volume = m_MasterValueNumber / 100f;
+            AudioListener.volume = 1f;
+            AudioManager am = AudioManager.EnsureInstance();
+            if (am != null)
+            {
+                am.MasterVolume = m_MasterValueNumber / 100f;
+                am.SfxVolume = m_Values[0] / 100f;
+            }
         }
 
         private void RefreshAll()

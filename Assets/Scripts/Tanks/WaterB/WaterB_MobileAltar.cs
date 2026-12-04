@@ -58,7 +58,6 @@ namespace IronWasteland.Tanks.WaterB
             m_OnFinished = onFinished;
 
             if (m_OwnerRef == null) m_OwnerRef = GetComponent<ColliderOwnerRef>();
-            if (m_OwnerRef != null) m_OwnerRef.SetOwner(owner);
 
             // Cùng 1 Id cho mọi khiên của đài tế (theo Water B) -> luôn là 1 lớp khiên duy nhất trên mỗi đồng minh
             m_ShieldId = $"WaterB_MobileAltar_Shield_{owner.InstanceKey}";

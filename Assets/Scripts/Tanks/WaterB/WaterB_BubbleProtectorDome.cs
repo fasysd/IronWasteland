@@ -52,7 +52,6 @@ namespace IronWasteland.Tanks.WaterB
             if (m_OwnerRef == null) m_OwnerRef = GetComponent<ColliderOwnerRef>();
             if (m_OwnerRef != null)
             {
-                m_OwnerRef.SetOwner(caster);
                 m_OwnerRef.TriggerEnter += OnOwnerRefTriggerEnter;
                 m_OwnerRef.TriggerExit += OnOwnerRefTriggerExit;
             }

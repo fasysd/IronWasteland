@@ -51,7 +51,6 @@ namespace IronWasteland.Tanks.GreenFox
             if (m_OwnerRef == null) m_OwnerRef = GetComponent<ColliderOwnerRef>();
             if (m_OwnerRef != null)
             {
-                m_OwnerRef.SetOwner(owner);
                 m_OwnerRef.TriggerEnter += OnOwnerRefTriggerEnter;
             }
 

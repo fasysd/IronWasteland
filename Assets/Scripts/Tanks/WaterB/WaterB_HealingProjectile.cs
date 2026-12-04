@@ -63,7 +63,6 @@ namespace IronWasteland.Tanks.WaterB
             m_Consumed = false;
 
             if (m_OwnerRef == null) m_OwnerRef = GetComponent<ColliderOwnerRef>();
-            if (m_OwnerRef != null) m_OwnerRef.SetOwner(owner);
 
             // Aqua Assault: phát bắn lớn hơn
             if (!Mathf.Approximately(sizeMultiplier, 1f)) transform.localScale *= sizeMultiplier;

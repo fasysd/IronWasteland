@@ -1,6 +1,9 @@
 using System.Collections.Generic;
+using IronWasteland.Enemies;
 using IronWasteland.Save;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace IronWasteland.Audio
 {
@@ -41,9 +44,32 @@ namespace IronWasteland.Audio
         private AudioSource[] m_Voices;
         private int m_NextVoice;
         private readonly Dictionary<SfxCategory, int> m_LastClip = new Dictionary<SfxCategory, int>();
+        private readonly HashSet<Button> m_WiredButtons = new HashSet<Button>();
         private bool m_WarnedMissingLibrary;
+        private AudioListener m_FallbackListener;
 
         public SfxLibrary Library => library;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void AutoInitialize()
+        {
+            EnsureInstance();
+        }
+
+        public static AudioManager EnsureInstance()
+        {
+            if (Instance != null) return Instance;
+            if (!Application.isPlaying) return null;
+
+            AudioManager existing = FindFirstObjectByType<AudioManager>();
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            var go = new GameObject("[AudioManager]");
+            return go.AddComponent<AudioManager>();
+        }
 
         private void Awake()
         {
@@ -64,6 +90,98 @@ namespace IronWasteland.Audio
             {
                 masterVolume = SaveSystem.Instance.Settings.MasterVolume / 100f;
                 sfxVolume = SaveSystem.Instance.Settings.SfxVolume / 100f;
+            }
+
+            SceneManager.sceneLoaded += HandleSceneLoaded;
+            EnemyBrain.OnAnyEnemyInitialized += HandleAnyEnemyInitialized;
+            EnsureAudioListener();
+            WireSceneButtons();
+            EnsureSceneEnemySfxHooks();
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                SceneManager.sceneLoaded -= HandleSceneLoaded;
+                EnemyBrain.OnAnyEnemyInitialized -= HandleAnyEnemyInitialized;
+                Instance = null;
+            }
+        }
+
+        private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            EnsureAudioListener();
+            WireSceneButtons();
+            EnsureSceneEnemySfxHooks();
+        }
+
+        private static void HandleAnyEnemyInitialized(EnemyBrain enemy)
+        {
+            EnsureEnemySfxHooks(enemy);
+        }
+
+        private static void EnsureSceneEnemySfxHooks()
+        {
+            EnemyBrain[] enemies = FindObjectsByType<EnemyBrain>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < enemies.Length; i++)
+            {
+                EnsureEnemySfxHooks(enemies[i]);
+            }
+        }
+
+        private static void EnsureEnemySfxHooks(EnemyBrain enemy)
+        {
+            if (enemy == null) return;
+            if (enemy.GetComponent<EnemySfxHooks>() == null)
+            {
+                enemy.gameObject.AddComponent<EnemySfxHooks>();
+            }
+        }
+
+        private void WireSceneButtons()
+        {
+            m_WiredButtons.RemoveWhere(b => b == null);
+            Button[] buttons = FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                Button btn = buttons[i];
+                if (btn == null || !m_WiredButtons.Add(btn)) continue;
+                btn.onClick.AddListener(PlayUIClick);
+            }
+        }
+
+        private static void PlayUIClick()
+        {
+            Play(SfxCategory.UIClick, 0.8f);
+        }
+
+        /// <summary>
+        /// Dam bao luon co dung 1 AudioListener dang bat: neu scene (vd UI) khong co
+        /// AudioListener tren Camera thi bat listener du phong tren AudioManager.
+        /// </summary>
+        private void EnsureAudioListener()
+        {
+            AudioListener[] listeners = FindObjectsByType<AudioListener>(FindObjectsSortMode.None);
+            bool hasExternalListener = false;
+            for (int i = 0; i < listeners.Length; i++)
+            {
+                AudioListener l = listeners[i];
+                if (l != null && l != m_FallbackListener && l.enabled && l.gameObject.activeInHierarchy)
+                {
+                    hasExternalListener = true;
+                    break;
+                }
+            }
+
+            if (hasExternalListener)
+            {
+                if (m_FallbackListener != null) m_FallbackListener.enabled = false;
+            }
+            else
+            {
+                if (m_FallbackListener == null) m_FallbackListener = gameObject.AddComponent<AudioListener>();
+                m_FallbackListener.enabled = true;
             }
         }
 
@@ -89,11 +207,12 @@ namespace IronWasteland.Audio
             return Resources.Load<SfxLibrary>("SfxLibrary");
         }
 
-        /// <summary>Phat 1 am thanh. An toan khi chua co manager (chi log canh bao 1 lan).</summary>
+        /// <summary>Phat 1 am thanh. An toan khi chua co manager (tu khoi tao trong Play mode).</summary>
         public static void Play(SfxCategory category, float volumeScale = 1f)
         {
-            if (Instance == null) return;
-            Instance.PlayInternal(category, volumeScale);
+            AudioManager mgr = Instance != null ? Instance : EnsureInstance();
+            if (mgr == null) return;
+            mgr.PlayInternal(category, volumeScale);
         }
 
         public static void Play(SfxCategory category, Vector3 position, float volumeScale = 1f)

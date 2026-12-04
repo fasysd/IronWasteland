@@ -55,6 +55,7 @@ namespace IronWasteland.Enemies
         public event Action<StatusEffect> OnEffectAppliedEvent;
         public event Action<StatusEffect> OnEffectRemovedEvent;
         public event Action OnDeathEvent;
+        public static event Action<EnemyBrain> OnAnyEnemyInitialized;
         public static event Action<EnemyBrain> OnAnyEnemyDied;
         public static void TriggerAnyEnemyDied(EnemyBrain enemy) => OnAnyEnemyDied?.Invoke(enemy);
         #endregion
@@ -155,6 +156,7 @@ namespace IronWasteland.Enemies
             if (model == null) model = GetComponentInChildren<EnemyModel>();
             model?.RegisterOwner(this);
             model?.PlaySpawn();
+            OnAnyEnemyInitialized?.Invoke(this);
         }
 
         /// <summary>

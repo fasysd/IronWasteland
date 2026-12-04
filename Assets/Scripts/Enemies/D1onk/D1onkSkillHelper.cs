@@ -80,7 +80,7 @@ namespace IronWasteland.Enemies.D1onk
             vfx.OnImpactTargetsDetected += Handler;
         }
 
-        public static void BindLazeNguyenTo(EnemyBrain attacker, D1onkLazeNguyenToVFX vfx, float tickDamageRatio = 0.40f)
+        public static void BindLazeNguyenTo(EnemyBrain attacker, D1onkLazeNguyenToVFX vfx, float tickDamageRatio = 0.10f)
         {
             if (attacker == null || vfx == null) return;
 

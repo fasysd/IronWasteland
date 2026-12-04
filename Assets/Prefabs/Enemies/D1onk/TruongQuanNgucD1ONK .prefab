@@ -1718,10 +1718,10 @@ MonoBehaviour:
   model: {fileID: 1805891303938877128}
   displayName: "Tr\u01B0\u1EDFng Qu\u1EA3n Ng\u1EE5c D1ONK"
   stats:
-    Attack: 300
+    Attack: 250
     Defense: 60
     MaxHealth: 10000
-    MoveSpeed: 600
+    MoveSpeed: 500
   currentHealth: 0
   burstHpThreshold: 0.6
   burstChargeTime: 2
@@ -1732,11 +1732,11 @@ MonoBehaviour:
   burstDefenseMultiplier: 2
   burstMoveSpeedMultiplier: 1
   globalSkillInterval: 2
-  stopDistance: 7
+  stopDistance: 10
   wanderChangeInterval: 2
   moveSpeedDivisor: 100
   rotationSpeed: 360
-  rotationOffset: 0
+  rotationOffset: 90
   rotationPivot: {fileID: 1910718092571899764}
   trungPhatCooldown: 8
   lazeNguyenToCooldown: 12

@@ -230,17 +230,6 @@ namespace IronWasteland.Enemies.D1onk
             var tanks = UnityEngine.Object.FindObjectsByType<TankBrain>(FindObjectsSortMode.None);
             bool isCoop = tanks != null && tanks.Length >= 2;
 
-            if (overrideStats == null && (Stats == null || (Stats.Attack == 10f && Stats.MaxHealth == 100f && Stats.Defense == 0f && Stats.MoveSpeed == 2f)))
-            {
-                overrideStats = new EnemyStats
-                {
-                    MaxHealth = isCoop ? 54000f : 27000f,
-                    Attack = 500f,
-                    Defense = 60f,
-                    MoveSpeed = 70f
-                };
-            }
-
             base.Initialize(overrideStats);
 
             m_PassiveMissileTimer = 0f;
@@ -491,7 +480,7 @@ namespace IronWasteland.Enemies.D1onk
 
             TankBrain target = FindClosestTank();
             Transform targetTransform = target != null ? target.transform : null;
-            float missileDmg = (Stats != null ? Stats.Attack : 500f) * 0.20f;
+            float missileDmg = (Stats != null ? Stats.Attack : 500f) * 0.10f;
 
             if (m_VfxController != null)
             {
@@ -568,14 +557,14 @@ namespace IronWasteland.Enemies.D1onk
                 D1onkSkillHelper.BindTrungPhat(this, vfx, impactDamage, "D1onk_TrungPhat_Def", 5.0f);
             }
 
-            // Bị động: Tạo 5 đạn truy đuổi
-            FirePassiveMissiles(5);
+            // Bị động: Tạo 3 đạn truy đuổi
+            FirePassiveMissiles(3);
             IronWasteland.UI.BossActionAnnouncer.Announce("TRỪNG PHẠT", "Gây sát thương mạnh mục tiêu gần nhất và giảm chỉ số!");
         }
 
         /// <summary>
         /// Kỹ năng 2: Laze Nguyên Tố (LazeNguyenTo):
-        /// - Phóng laser thiêu đốt theo hướng mục tiêu xa nhất 5s (40% ATK mỗi 0.5s qua event OnBeamTickTargetsDetected).
+        /// - Phóng laser thiêu đốt theo hướng mục tiêu xa nhất 5s (10% ATK mỗi 0.5s qua event OnBeamTickTargetsDetected).
         /// - Kích hoạt bị động: Tạo 5 đạn truy đuổi.
         /// </summary>
         public void CastLazeNguyenTo()
@@ -604,8 +593,8 @@ namespace IronWasteland.Enemies.D1onk
                 D1onkSkillHelper.BindLazeNguyenTo(this, vfx);
             }
 
-            // Bị động: Tạo 5 đạn truy đuổi
-            FirePassiveMissiles(5);
+            // Bị động: Tạo 3 đạn truy đuổi
+            FirePassiveMissiles(3);
             IronWasteland.UI.BossActionAnnouncer.Announce("LAZE NGUYÊN TỐ", "Bắn tia laser thiêu đốt mục tiêu xa nhất!");
         }
 
@@ -632,8 +621,8 @@ namespace IronWasteland.Enemies.D1onk
             }
             D1onkSkillHelper.BindToaNhietDienRong(this, vfx, atk);
 
-            // Bị động: Tạo 5 đạn truy đuổi
-            FirePassiveMissiles(5);
+            // Bị động: Tạo 3 đạn truy đuổi
+            FirePassiveMissiles(3);
             IronWasteland.UI.BossActionAnnouncer.Announce("TỎA NHIỆT DIỆN RỘNG", "Phát sóng nhiệt tấn công toàn bản đồ!");
         }
 
@@ -660,8 +649,8 @@ namespace IronWasteland.Enemies.D1onk
                 Debug.LogWarning("[D1onkBrain] VFXController chưa được gán, không thể triệu hồi quái viện binh!", this);
             }
 
-            // Bị động: Tạo 5 đạn truy đuổi
-            FirePassiveMissiles(5);
+            // Bị động: Tạo 3 đạn truy đuổi
+            FirePassiveMissiles(3);
             IronWasteland.UI.BossActionAnnouncer.Announce("VIỆN BINH TINH LINH", $"Triệu hồi {count} quái thường tiếp viện!");
         }
 

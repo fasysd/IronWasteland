@@ -424,6 +424,12 @@ namespace IronWasteland.Enemies.Navigation
             }
 
             float effectiveRadiusA = Mathf.Max(radiusA, nodeSize * 0.8f);
+            float maxBoundDist = effectiveRadiusA + nodeSize;
+            if (m_CurrentBounds.SqrDistance(new Vector3(targetPos.x, targetPos.y, m_CurrentBounds.center.z)) > maxBoundDist * maxBoundDist)
+            {
+                return null;
+            }
+
             Vector2Int ignoreCoord = GetGridCoordinates(startPos);
 
             var path = SearchAStar(
@@ -510,6 +516,12 @@ namespace IronWasteland.Enemies.Navigation
             }
 
             float effectiveStopDistance = Mathf.Max(stopDistance, nodeSize * 0.8f);
+            float maxBoundDist = effectiveStopDistance + nodeSize;
+            if (m_CurrentBounds.SqrDistance(new Vector3(targetPos.x, targetPos.y, m_CurrentBounds.center.z)) > maxBoundDist * maxBoundDist)
+            {
+                return null;
+            }
+
             Vector2Int ignoreCoord = GetGridCoordinates(startPos);
 
             var path = SearchAStar(
@@ -570,6 +582,7 @@ namespace IronWasteland.Enemies.Navigation
             PathfindingNode bestGoalNode = null;
             int maxIterations = Mathf.Max(2500, m_Width * m_Height);
             int iteration = 0;
+            bool encounteredEnemyPenalty = false;
 
             float activePenaltyFactor = (enemyAvoidancePenalty * penaltyMultiplier);
 
@@ -634,7 +647,15 @@ namespace IronWasteland.Enemies.Navigation
                         if (!ignoreOtherEnemies && !(nx == ignoreCoord.x && ny == ignoreCoord.y))
                         {
                             int count = m_EnemyPresence[nx, ny];
-                            neighbor.penalty = count > 0 ? count * activePenaltyFactor : 0f;
+                            if (count > 0)
+                            {
+                                neighbor.penalty = count * activePenaltyFactor;
+                                encounteredEnemyPenalty = true;
+                            }
+                            else
+                            {
+                                neighbor.penalty = 0f;
+                            }
                         }
                         else
                         {
@@ -656,8 +677,8 @@ namespace IronWasteland.Enemies.Navigation
                 }
             }
 
-            // Fallback lần 2: Nếu không thấy đường do bị quái khác đứng chặn kín, tìm lại và bỏ qua kẻ địch
-            if (bestGoalNode == null && !ignoreOtherEnemies)
+            // Fallback lần 2: Chỉ tìm lại khi hết ngân sách duyệt do bị penalty từ quái khác cản trở
+            if (bestGoalNode == null && !ignoreOtherEnemies && encounteredEnemyPenalty && iteration >= maxIterations)
             {
                 return SearchAStar(
                     startPos,

@@ -61,7 +61,6 @@ namespace IronWasteland.Tanks.GreenFox
             m_Consumed = false;
 
             if (m_OwnerRef == null) m_OwnerRef = GetComponent<ColliderOwnerRef>();
-            if (m_OwnerRef != null) m_OwnerRef.SetOwner(owner);
 
             transform.position = spawnPos;
             float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;

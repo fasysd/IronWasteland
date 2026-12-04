@@ -55,7 +55,7 @@ MonoBehaviour:
   model: {fileID: 1805891303938877128}
   displayName: The2Face
   stats:
-    Attack: 250
+    Attack: 210
     Defense: 30
     MaxHealth: 8000
     MoveSpeed: 450
@@ -101,7 +101,7 @@ MonoBehaviour:
   rockStunDuration: 2
   rockSpeed: 14
   rockSpawnRadius: 16
-  stopDistance: 2.6
+  stopDistance: 7
   turnSharpness: 5
   moveSpeedDivisor: 100
   lightPointPrefab: {fileID: 6832236212718609908, guid: d2face00000000000000000000000004, type: 3}

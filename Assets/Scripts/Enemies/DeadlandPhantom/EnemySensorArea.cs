@@ -203,18 +203,18 @@ namespace IronWasteland.Enemies.DeadlandPhantom
 
                 if (ownerRef.Owner is Component comp)
                 {
-                    var compBrain = comp.GetComponent<TankBrain>() ?? comp.GetComponentInParent<TankBrain>();
+                    var compBrain = comp.GetComponent<TankBrain>();
                     if (compBrain != null) return compBrain;
                 }
 
                 if (ownerRef.Owner is GameObject go)
                 {
-                    var goBrain = go.GetComponent<TankBrain>() ?? go.GetComponentInParent<TankBrain>();
+                    var goBrain = go.GetComponent<TankBrain>();
                     if (goBrain != null) return goBrain;
                 }
             }
 
-            return col.GetComponentInParent<TankBrain>();
+            return col.GetComponent<TankBrain>();
         }
 
         private void OnValidate()

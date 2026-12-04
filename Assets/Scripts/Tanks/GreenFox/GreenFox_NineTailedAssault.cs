@@ -55,7 +55,6 @@ namespace IronWasteland.Tanks.GreenFox
             m_TailDamage = tailDamage;
 
             if (m_OwnerRef == null) m_OwnerRef = GetComponent<ColliderOwnerRef>();
-            if (m_OwnerRef != null) m_OwnerRef.SetOwner(owner);
 
             if (tankTransform != null)
             {

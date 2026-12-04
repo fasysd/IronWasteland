@@ -231,7 +231,7 @@ namespace IronWasteland.Enemies.D1onk
             }
         }
 
-        #region 1. White Challenge (10 Tinh Linh Sấm Sét)
+        #region 1. White Challenge (5 Tinh Linh Sấm Sét)
 
         private void StartWhiteChallenge()
         {

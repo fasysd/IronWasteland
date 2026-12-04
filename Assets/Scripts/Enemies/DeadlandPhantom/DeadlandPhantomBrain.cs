@@ -237,7 +237,7 @@ namespace IronWasteland.Enemies
             base.Awake();
 
             burstAttackMultiplier = 1.25f;
-            burstDefenseMultiplier = 3.0f;
+            burstDefenseMultiplier = 1.6f;
 
             m_VfxController = GetComponent<BongMaTuDiaVFXController>();
             m_SensorArea = GetComponentInChildren<EnemySensorArea>();
