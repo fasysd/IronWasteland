@@ -126,6 +126,7 @@ namespace IronWasteland.Tanks.BlackShadow
 
         // Khoá định danh khối chỉ số cộng thêm của Shadow Predator (tự gỡ khi hết hiệu ứng).
         private const string ShadowPredatorBonusKey = "BlackShadow_ShadowPredator";
+        private const byte FxCodeShadowPredatorOrb = 1;
 
         private bool isEnhanced = false;
 
@@ -516,13 +517,15 @@ namespace IronWasteland.Tanks.BlackShadow
             // Hồi 10 EN khi đánh trúng mục tiêu (GDD)
             GainEnergy(normalSkillEnergyGain, normalSkillIndex);
 
-            // Shadow Ambush: bất kỳ đòn sát thương nào tiếp theo gây thêm 1 đòn riêng 200% ATK
+            // Shadow Ambush: nếu đòn đánh tiếp theo đánh trúng từ phía sau lưng địch thì gây thêm 1 đòn riêng 200% ATK
             if (hadAmbushBuff && enemy.IsAlive && optionalSkill2 != null && optionalSkill2.HasBackstabBuff)
             {
-                optionalSkill2.CheckAndConsumeBackstab(transform.position, enemy);
-                float bonusDamage = CombatUtility.CalculateTankRawDamage(Stats.Attack, 2.0f, Stats.DamageRate);
-                DamageInfo bonusInfo = new DamageInfo(this, enemy, bonusDamage, Stats.ArmorPenetration, enemy.transform.position, sourceType: DamageSourceType.OptionSkill2);
-                enemy.TakeDamage(bonusInfo);
+                if (optionalSkill2.CheckAndConsumeBackstab(transform.position, enemy))
+                {
+                    float bonusDamage = CombatUtility.CalculateTankRawDamage(Stats.Attack, 2.0f, Stats.DamageRate);
+                    DamageInfo bonusInfo = new DamageInfo(this, enemy, bonusDamage, Stats.ArmorPenetration, enemy.transform.position, sourceType: DamageSourceType.OptionSkill2);
+                    enemy.TakeDamage(bonusInfo);
+                }
             }
 
             if (!enemy.IsAlive && isEnhanced)
@@ -799,6 +802,14 @@ namespace IronWasteland.Tanks.BlackShadow
                 orbPool.Push(orb);
         }
 
+        /// <summary>Client dựng lại orb tàn hỏa đen khi máy chủ hạ gục mục tiêu trong trạng thái Shadow Predator.</summary>
+        public override void PlayRemoteTankFx(byte fxCode, Vector3 position)
+        {
+            if (HasGameplayAuthority) return;
+            if (fxCode != FxCodeShadowPredatorOrb) return;
+            SpawnOptionalSkill1Orb(position);
+        }
+
         /// <summary>
         /// Sinh tàn hỏa đen tại vị trí kẻ địch chết và bắt đầu bay hút về thân xe tank.
         /// </summary>
@@ -813,6 +824,11 @@ namespace IronWasteland.Tanks.BlackShadow
 
             orb.transform.SetParent(null);
             orb.Initialize(spawnPosition, transform, ReturnOrbToPool);
+
+            if (HasGameplayAuthority && NetworkSessionActive)
+            {
+                NetSkillFx.Instance?.BroadcastTankFx(this, FxCodeShadowPredatorOrb, spawnPosition);
+            }
         }
         #endregion
 

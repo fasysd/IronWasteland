@@ -11,10 +11,10 @@ namespace IronWasteland.Tanks.BlackShadow
 {
     /// <summary>
     /// Kỹ năng Tùy Chọn 2: Shadow Ambush (Mai Phục Bóng Tối).
-    /// Dịch chuyển tức thì ra ngay phía sau lưng mục tiêu kẻ địch và gây sát thương
-    /// bằng 200% chỉ số Tấn công của xe.
-    /// Đòn tấn công kế tiếp nếu đánh trúng từ phía sau lưng sẽ gây thêm lượng lớn sát thương chí mạng
-    /// thông qua chỉ số phụ DamageRate.
+    /// Dịch chuyển tức thì ra ngay phía sau lưng mục tiêu kẻ địch và gây sát thương tức thì
+    /// theo ambushDamageScale (mặc định 200% chỉ số Tấn công).
+    /// Trong thời gian duy trì buff, đòn tấn công Shadow Claw kế tiếp nếu đánh trúng từ phía sau lưng
+    /// sẽ tạo thêm một đòn tấn công phụ vào mục tiêu trúng đòn.
     /// </summary>
     [DisallowMultipleComponent]
     public class OptionalSkill2 : MonoBehaviour
@@ -29,12 +29,9 @@ namespace IronWasteland.Tanks.BlackShadow
         [Tooltip("Khoảng cách đặt xe tank ở phía sau lưng mục tiêu.")]
         [SerializeField, Min(0.1f)] private float teleportOffsetDistance = 1.8f;
 
-        [Header("Sát Thương & Buff Chí Mạng")]
+        [Header("Sát Thương & Thời Gian Chờ Đòn Kế Tiếp")]
         [Tooltip("Hệ số sát thương tức thì khi dịch chuyển mai phục, tính theo chỉ số Tấn công (2.0 = 200% Tấn công).")]
         [SerializeField, Min(0f)] private float ambushDamageScale = 2.0f;
-
-        [Tooltip("Hệ số sát thương chí mạng cộng thêm cho đòn tấn công kế tiếp từ sau lưng (1.5 = +150% damage).")]
-        [SerializeField, Min(0f)] private float bonusDamageMultiplier = 1.5f;
 
         [Tooltip("Thời gian duy trì buff chờ đòn tấn công kế tiếp (giây).")]
         [SerializeField, Min(0.5f)] private float buffDuration = 6.0f;
@@ -52,11 +49,10 @@ namespace IronWasteland.Tanks.BlackShadow
         [Tooltip("Thời gian hiển thị làn khói bóng tối (giây).")]
         [SerializeField, Min(0.05f)] private float burstDuration = 0.4f;
 
-        private const string AmbushCritBonusKey = "ShadowAmbush_Crit";
-
         // Trạng thái nội bộ (Runtime State)
         private TankBrain ownerTank;
         private EnemyBrain currentTarget;
+        private Vector2 ambushBehindDir;
         private bool hasBackstabBuff = false;
         private float buffRemainingTime = 0f;
         private Coroutine hideVisualsCoroutine;
@@ -67,7 +63,6 @@ namespace IronWasteland.Tanks.BlackShadow
         public float Duration => buffDuration;
         public EnemyBrain TargetEnemy => currentTarget;
         public bool HasBackstabBuff => hasBackstabBuff;
-        public float BonusDamageMultiplier => bonusDamageMultiplier;
         public TankBrain OwnerTank => ownerTank;
 
         private void Awake()
@@ -108,7 +103,8 @@ namespace IronWasteland.Tanks.BlackShadow
 
             currentTarget = enemy;
             Vector2 originPos = ownerTank.transform.position;
-            Vector2 behindPos = CalculateBehindPosition(enemy, originPos);
+            ambushBehindDir = GetBehindDirection(enemy, originPos);
+            Vector2 behindPos = (Vector2)enemy.transform.position + ambushBehindDir * teleportOffsetDistance;
 
             // 1. Hiển thị khói đen biến mất tại vị trí cũ
             PlayBurstAt(originPos);
@@ -119,13 +115,24 @@ namespace IronWasteland.Tanks.BlackShadow
             // 3. Hướng nòng súng ngắm thẳng vào tâm kẻ địch
             ownerTank.SetLookTarget(enemy.transform.position);
 
-            // 4. Dịch chuyển không gây sát thương (GDD); gán buff đòn đánh kế tiếp gây riêng 200% ATK
-            ApplyBackstabBuff();
-
             if (!gameObject.activeSelf)
             {
                 gameObject.SetActive(true);
             }
+
+            // 4. Gây sát thương tức thì và bật hiệu ứng móng vuốt tại vị trí mục tiêu
+            Vector2 enemyPos = enemy.transform.position;
+            PlayClawAt(enemyPos, enemyPos - behindPos);
+
+            if (ambushDamageScale > 0f)
+            {
+                float ambushDamage = CombatUtility.CalculateTankRawDamage(ownerTank.Stats.Attack, ambushDamageScale, ownerTank.Stats.DamageRate);
+                DamageInfo ambushInfo = new DamageInfo(ownerTank, enemy, ambushDamage, ownerTank.Stats.ArmorPenetration, enemyPos, sourceType: DamageSourceType.OptionSkill2);
+                enemy.TakeDamage(ambushInfo);
+            }
+
+            // 5. Kích hoạt trạng thái chờ đòn đánh kế tiếp từ sau lưng để tạo thêm đòn tấn công phụ
+            ApplyBackstabBuff();
 
             OnAmbushExecuted?.Invoke(enemy);
             return true;
@@ -161,40 +168,60 @@ namespace IronWasteland.Tanks.BlackShadow
         }
 
         /// <summary>
-        /// Xác định hướng đằng sau lưng của kẻ địch dựa trên trạng thái di chuyển và hướng nhìn.
+        /// Thử xác định hướng sau lưng dựa trên chuyển động hoặc góc xoay thực tế của kẻ địch.
         /// </summary>
-        public Vector2 GetBehindDirection(EnemyBrain enemy, Vector2 attackerPos)
+        private bool TryGetExplicitBehindDirection(EnemyBrain enemy, out Vector2 behindDir)
         {
-            if (enemy == null) return Vector2.left;
+            behindDir = Vector2.zero;
+            if (enemy == null) return false;
 
             // 1. Nếu kẻ địch đang di chuyển -> đằng sau là hướng ngược chiều vận tốc
             Rigidbody2D rb = enemy.GetComponent<Rigidbody2D>();
             if (rb != null && rb.linearVelocity.sqrMagnitude > 0.05f)
             {
-                return -rb.linearVelocity.normalized;
+                behindDir = -rb.linearVelocity.normalized;
+                return true;
             }
 
             // 2. Nếu kẻ địch có góc xoay z khác 0 (transform.right là hướng nhìn chuẩn trong 2D)
             float zAngle = enemy.transform.eulerAngles.z;
             if (Mathf.Abs(Mathf.DeltaAngle(zAngle, 0f)) > 1f)
             {
-                return -(Vector2)enemy.transform.right;
+                behindDir = -(Vector2)enemy.transform.right;
+                return true;
             }
 
-            // 3. Nếu Model con có SpriteRenderer lật flipX
+            // 3. Nếu Model con có SpriteRenderer lật flipX hoặc xoay riêng
             SpriteRenderer sr = enemy.GetComponentInChildren<SpriteRenderer>();
             if (sr != null)
             {
                 if (sr.flipX)
                 {
-                    return Vector2.right;
+                    behindDir = Vector2.right;
+                    return true;
                 }
 
                 float modelZ = sr.transform.eulerAngles.z;
                 if (Mathf.Abs(Mathf.DeltaAngle(modelZ, 0f)) > 1f)
                 {
-                    return -(Vector2)sr.transform.right;
+                    behindDir = -(Vector2)sr.transform.right;
+                    return true;
                 }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Xác định hướng đằng sau lưng của kẻ địch dựa trên trạng thái di chuyển và hướng nhìn.
+        /// </summary>
+        public Vector2 GetBehindDirection(EnemyBrain enemy, Vector2 attackerPos)
+        {
+            if (enemy == null) return Vector2.left;
+
+            if (TryGetExplicitBehindDirection(enemy, out Vector2 explicitBehind))
+            {
+                return explicitBehind;
             }
 
             // 4. Nếu đứng yên và không có thông tin xoay:
@@ -224,8 +251,22 @@ namespace IronWasteland.Tanks.BlackShadow
         {
             if (enemy == null) return false;
 
+            if (!TryGetExplicitBehindDirection(enemy, out Vector2 behindDir))
+            {
+                // Với quái đứng yên không có hướng xoay (như NamDocGaiThach),
+                // dùng hướng sau lưng đã chốt tại thời điểm mai phục thay vì tính lại theo vị trí mới sau teleport.
+                if (enemy == currentTarget && ambushBehindDir.sqrMagnitude > 0.01f)
+                {
+                    behindDir = ambushBehindDir;
+                }
+                else
+                {
+                    behindDir = GetBehindDirection(enemy, tankPos);
+                }
+            }
+
             // Hướng mặt phía trước của kẻ địch
-            Vector2 facingDir = -GetBehindDirection(enemy, tankPos);
+            Vector2 facingDir = -behindDir;
 
             // Vector từ kẻ địch tới vị trí của xe tank
             Vector2 fromEnemyToTank = tankPos - (Vector2)enemy.transform.position;
@@ -235,19 +276,10 @@ namespace IronWasteland.Tanks.BlackShadow
         }
 
         /// <summary>
-        /// Gán khối chỉ số DamageMultiplier chí mạng vào TankBrain.
+        /// Kích hoạt trạng thái chờ đòn tấn công kế tiếp từ phía sau lưng.
         /// </summary>
         private void ApplyBackstabBuff()
         {
-            if (hasBackstabBuff && ownerTank != null)
-            {
-                ownerTank.RemoveBonusStats(AmbushCritBonusKey);
-            }
-
-            TankStats critBonus = TankStats.Zeroed();
-            critBonus.DamageRate = bonusDamageMultiplier;
-            ownerTank.AddBonusStats(AmbushCritBonusKey, critBonus);
-
             hasBackstabBuff = true;
             buffRemainingTime = buffDuration;
             OnBackstabBuffChange?.Invoke(true);
@@ -267,7 +299,7 @@ namespace IronWasteland.Tanks.BlackShadow
         }
 
         /// <summary>
-        /// Tiêu hao và gỡ bỏ buff chí mạng khỏi xe tank.
+        /// Tiêu hao và kết thúc trạng thái chờ đòn đánh sau lưng.
         /// </summary>
         public void ConsumeBuff()
         {
@@ -275,11 +307,6 @@ namespace IronWasteland.Tanks.BlackShadow
 
             hasBackstabBuff = false;
             buffRemainingTime = 0f;
-
-            if (ownerTank != null)
-            {
-                ownerTank.RemoveBonusStats(AmbushCritBonusKey);
-            }
 
             OnBackstabBuffChange?.Invoke(false);
         }
@@ -345,15 +372,10 @@ namespace IronWasteland.Tanks.BlackShadow
 
             hideVisualsCoroutine = null;
 
-            // Gỡ buff chí mạng còn treo trên xe tăng chủ thể
-            if (ownerTank != null)
-            {
-                ownerTank.RemoveBonusStats(AmbushCritBonusKey);
-            }
-
             hasBackstabBuff = false;
             buffRemainingTime = 0f;
             currentTarget = null;
+            ambushBehindDir = Vector2.zero;
 
             // Ẩn toàn bộ hiệu ứng hình ảnh
             if (visualClaw != null) visualClaw.SetActive(false);
